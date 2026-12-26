@@ -1,5 +1,5 @@
 import type { PressEvent } from '../logic/keyboard';
-import { cooldownLeft } from '../logic/keyboard';
+import { cooldownLeft, isConnected } from '../logic/keyboard';
 import type { App } from './app';
 import { el } from './dom';
 import {
@@ -9,7 +9,12 @@ import {
   keyPitchX,
   keyPitchY,
   layoutKeys,
+  loosePlugPosition,
+  plugHeight,
+  plugWidth,
+  socketPosition,
   type BoardLayout,
+  type PlugPosition,
 } from './keyboardPainter';
 
 const maxScale = 9;
@@ -21,11 +26,24 @@ export interface KeyboardBoard {
   /** Zeigt Anschläge an, zum Beispiel aufsteigende Zahlen. */
   show(events: readonly PressEvent[]): void;
   focusFirstKey(): void;
+  /** Lässt den losen Stecker hüpfen, um auf ihn aufmerksam zu machen. */
+  nudgePlug(): void;
   dispose(): void;
 }
 
-/** Leinwand mit der ganzen Tastatur. Ohne `onPress` ist sie nur eine Vorschau. */
-export function createKeyboardBoard(app: App, onPress?: (key: string) => void): KeyboardBoard {
+export interface BoardActions {
+  onPress(key: string): void;
+  onPlugIn(): void;
+}
+
+/** So nah (in Spielpixeln) rastet der Stecker beim Ziehen und beim Loslassen ein. */
+const snapWhileDragging = 8;
+const snapOnRelease = 20;
+const nudgeMs = 600;
+
+/** Leinwand mit der ganzen Tastatur. Ohne `actions` ist sie nur eine Vorschau. */
+export function createKeyboardBoard(app: App, actions?: BoardActions): KeyboardBoard {
+  const onPress = actions?.onPress;
   const canvas = el('canvas', { className: 'pixelated' });
   canvas.setAttribute('aria-hidden', 'true');
   const context = canvas.getContext('2d');
@@ -40,13 +58,97 @@ export function createKeyboardBoard(app: App, onPress?: (key: string) => void): 
   let events: PressEvent[] = [];
   let layout: BoardLayout = layoutKeys(app.keyboard);
   let upgrades: unknown;
+  let scale = 1;
+  let plug = loosePlugPosition(layout);
+  /** Abstand zwischen Zeiger und Stecker beim Ziehen. */
+  let grip: PlugPosition | undefined;
+  let nudgedAt = -Infinity;
+  let pluggedAt = -Infinity;
+  const plugButton = actions && !isConnected(app.keyboard) ? createPlugButton(actions) : undefined;
+  if (plugButton) {
+    surface.append(plugButton);
+  }
+
+  function createPlugButton({ onPlugIn }: BoardActions): HTMLButtonElement {
+    const button = el('button', { type: 'button', className: 'plug' });
+    button.setAttribute('aria-label', app.texts.plug);
+    const connect = (): void => {
+      if (!isConnected(app.keyboard)) {
+        grip = undefined;
+        pluggedAt = app.now();
+        button.remove();
+        onPlugIn();
+      }
+    };
+    const pointerPosition = (event: PointerEvent): PlugPosition => {
+      const box = surface.getBoundingClientRect();
+      return { x: (event.clientX - box.left) / scale, y: (event.clientY - box.top) / scale };
+    };
+    const distance = (): number => {
+      const socket = socketPosition(layout);
+      return Math.hypot(plug.x - socket.x, plug.y - socket.y);
+    };
+    const release = (): void => {
+      if (grip) {
+        grip = undefined;
+        button.classList.remove('held');
+        if (distance() < snapOnRelease) {
+          connect();
+        }
+      }
+    };
+    button.addEventListener('pointerdown', (event) => {
+      if (event.button !== 0) {
+        return;
+      }
+      button.setPointerCapture(event.pointerId);
+      const position = pointerPosition(event);
+      grip = { x: position.x - plug.x, y: position.y - plug.y };
+      button.classList.add('held');
+    });
+    button.addEventListener('pointermove', (event) => {
+      if (!grip) {
+        return;
+      }
+      const position = pointerPosition(event);
+      plug = {
+        x: Math.min(layout.width - 6, Math.max(6, position.x - grip.x)),
+        y: Math.min(layout.height - plugHeight, Math.max(4, position.y - grip.y)),
+      };
+      if (distance() < snapWhileDragging) {
+        connect();
+      }
+    });
+    button.addEventListener('pointerup', release);
+    button.addEventListener('pointercancel', release);
+    button.addEventListener('click', (event) => {
+      // Enter, Leertaste und Vorlesehilfen stecken direkt ein. Ein bloßer Mausklick zeigt nur, was zu tun ist.
+      if (event.detail === 0) {
+        connect();
+      } else {
+        nudgedAt = app.now();
+      }
+    });
+    return button;
+  }
+
+  /** Losgelassen gleitet der Stecker zurück an seinen Platz. */
+  function visiblePlug(now: number): PlugPosition {
+    if (!grip) {
+      const home = loosePlugPosition(layout);
+      plug = { x: plug.x + (home.x - plug.x) * 0.2, y: plug.y + (home.y - plug.y) * 0.2 };
+    }
+    const nudge = (now - nudgedAt) / nudgeMs;
+    const hop = nudge < 1 ? Math.abs(Math.sin(nudge * Math.PI * 3)) * 4 * (1 - nudge) : 0;
+    return { x: Math.round(plug.x), y: Math.round(plug.y - hop) };
+  }
 
   function resize(): void {
     const ratio = window.devicePixelRatio || 1;
     const fit = Math.min(root.clientWidth / layout.width, root.clientHeight / layout.height, maxScale);
     // Ganze Bildschirmpixel je Spielpixel, sonst werden die Kanten ungleich.
     // Eine sehr kleine Vorschau darf davon abweichen, damit sie ganz ins Bild passt.
-    let scale = fit * ratio >= 1.5 ? Math.floor(fit * ratio) / ratio : fit;
+    scale = fit * ratio >= 1.5 ? Math.floor(fit * ratio) / ratio : fit;
     if (scale > fit || (!onPress && scale < fit * 0.75)) {
       scale = fit;
     }
@@ -89,6 +191,13 @@ export function createKeyboardBoard(app: App, onPress?: (key: string) => void): 
       rebuild();
     }
     const now = app.now();
+    const plugAt = visiblePlug(now);
+    if (plugButton?.isConnected) {
+      plugButton.style.left = `${(plugAt.x - plugWidth / 2) * scale}px`;
+      plugButton.style.top = `${plugAt.y * scale}px`;
+      plugButton.style.width = `${plugWidth * scale}px`;
+      plugButton.style.height = `${plugHeight * scale}px`;
+    }
     events = events.filter(({ at }) => now - at < eventMs);
     const celebration = now - app.celebrationAt;
     if (context) {
@@ -99,6 +208,10 @@ export function createKeyboardBoard(app: App, onPress?: (key: string) => void): 
         events,
         celebration: celebration < celebrationMs ? celebration : undefined,
         reducedMotion: reducedMotion.matches,
+        decimalSeparator: app.settings.language === 'de' ? ',' : '.',
+        plug: plugAt,
+        held: grip !== undefined,
+        sincePlugged: now - pluggedAt,
       });
     }
     for (const [id, button] of buttons) {
@@ -120,7 +233,10 @@ export function createKeyboardBoard(app: App, onPress?: (key: string) => void): 
     show: (added) => {
       events.push(...added);
     },
-    focusFirstKey: () => buttons.get('E')?.focus({ preventScroll: true }),
+    nudgePlug: () => {
+      nudgedAt = app.now();
+    },
+    focusFirstKey: () => (plugButton?.isConnected ? plugButton : buttons.get('E'))?.focus({ preventScroll: true }),
     dispose: () => {
       cancelAnimationFrame(frame);
       observer.disconnect();

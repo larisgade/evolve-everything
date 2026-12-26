@@ -688,6 +688,39 @@ dialog > .icon {
   outline-offset: 1px;
 }
 
+.plug {
+  position: absolute;
+  z-index: 1;
+  border-radius: 6px;
+  cursor: grab;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.plug.held {
+  cursor: grabbing;
+}
+
+.plug.held:focus-visible {
+  outline: 0;
+}
+
+.hint {
+  position: absolute;
+  bottom: 1.25rem;
+  left: 50%;
+  width: max-content;
+  max-width: calc(100% - 2rem);
+  padding: 0.6rem 1rem;
+  font-weight: 650;
+  text-align: center;
+  background: var(--background);
+  border: 2px solid var(--accent);
+  border-radius: 12px;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
 .celebration {
   position: absolute;
   top: 8%;

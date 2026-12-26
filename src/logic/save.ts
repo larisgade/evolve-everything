@@ -1,11 +1,11 @@
 import { keyboardConfig, keyboardUpgrades } from '../data/keyboard';
-import { createKeyboard, ownedKeys, withNewCombo, type KeyboardState } from './keyboard';
+import { createKeyboard, ownedKeys, roundMoney, withNewCombo, type KeyboardState } from './keyboard';
 
 /**
  * Bei jeder Änderung am Format erhöhen und alte Stände in `parseSave` umwandeln.
  * Ausnahme: Version 1 (Skilltree mit drei Upgrades) beginnt auf Wunsch des Nutzers neu.
  */
-export const saveVersion = 2;
+export const saveVersion = 3;
 export const settingsVersion = 1;
 
 export interface Settings {
@@ -40,6 +40,10 @@ function toCount(value: unknown): number {
   return typeof value === 'number' && Number.isSafeInteger(value) && value > 0 ? value : 0;
 }
 
+function toMoney(value: unknown): number {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0 ? roundMoney(value) : 0;
+}
+
 function toTime(value: unknown): number {
   return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : 0;
 }
@@ -52,13 +56,16 @@ export function serializeSave(keyboard: KeyboardState): string {
 /** Liest einen Spielstand. `undefined` heißt: nicht lesbar oder aus einer unbekannten Version. */
 export function parseSave(text: string, now: number): KeyboardState | undefined {
   const data = parseObject(text);
-  if (data?.version !== saveVersion || !isObject(data.objects) || !isObject(data.objects.keyboard)) {
+  if ((data?.version !== saveVersion && data?.version !== 2) || !isObject(data.objects) || !isObject(data.objects.keyboard)) {
     return undefined;
   }
   const saved = data.objects.keyboard;
   const state = createKeyboard(toCount(saved.seed) || 1);
-  state.money = toCount(saved.money);
-  state.totalEarned = toCount(saved.totalEarned);
+  // Version 2 rechnete mit zehnmal so hohen Beträgen und kannte das Einstecken noch nicht.
+  const divisor = data.version === 2 ? 10 : 1;
+  state.money = roundMoney(toMoney(saved.money) / divisor);
+  state.totalEarned = roundMoney(toMoney(saved.totalEarned) / divisor);
+  state.pluggedIn = saved.pluggedIn === true;
   state.presses = toCount(saved.presses);
   const levels = isObject(saved.upgrades) ? saved.upgrades : {};
   for (const { id, costs } of keyboardUpgrades) {

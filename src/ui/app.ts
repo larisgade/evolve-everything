@@ -23,6 +23,8 @@ export interface App {
   /** Aktuelle Zeit in Millisekunden. Springt nicht, wenn jemand die Uhr verstellt. */
   now(): number;
   formatNumber(value: number, decimals?: number): string;
+  /** Geldbetrag: Zehntel nur bei kleinen, krummen Beträgen. */
+  formatMoney(value: number): string;
   show(screen: ScreenId): void;
   changeSettings(change: Partial<Settings>): void;
   setKeyboard(state: KeyboardState): void;

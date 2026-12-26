@@ -22,7 +22,7 @@ export function achievementScreen(app: App): Screen {
     if (done) {
       progress.append(icon('check'), el('span', { className: 'visually-hidden' }, texts.achievementDone));
     } else {
-      progress.append(`${formatNumber(current)} / ${formatNumber(goal)}`);
+      progress.append(`${app.formatMoney(current)} / ${formatNumber(goal)}`);
     }
     return el(
       'li',
@@ -40,8 +40,8 @@ export function statisticsScreen(app: App): Screen {
   const { bought, total } = upgradeProgress(keyboard);
   const reached = achievements(keyboard);
   const entries: [string, string][] = [
-    [texts.money, settings.unlimitedMoney ? '∞' : formatNumber(keyboard.money)],
-    [texts.totalEarned, formatNumber(keyboard.totalEarned)],
+    [texts.money, settings.unlimitedMoney ? '∞' : app.formatMoney(keyboard.money)],
+    [texts.totalEarned, app.formatMoney(keyboard.totalEarned)],
     [texts.presses, formatNumber(keyboard.presses)],
     [texts.boughtUpgrades, `${bought} / ${total}`],
     [texts.achievements, `${reached.filter(({ done }) => done).length} / ${reached.length}`],

@@ -55,6 +55,11 @@ const app: App = {
       minimumFractionDigits: decimals,
       maximumFractionDigits: decimals,
     }),
+  formatMoney: (value) =>
+    // Abrunden, damit nie mehr angezeigt wird, als da ist
+    value < 1000 && !Number.isInteger(value)
+      ? app.formatNumber(value, 1)
+      : app.formatNumber(Math.floor(value)),
   show(id) {
     current?.dispose?.();
     currentId = id;

@@ -7,15 +7,17 @@ import {
   buyUpgrade,
   cooldownLeft,
   cooldownMs,
-  createKeyboard,
+  createKeyboard as createUnplugged,
   findUpgrade,
   hasUpgrade,
   isRested,
   learnedBonus,
   nextCost,
   ownedKeys,
+  plugIn,
   pressKey,
   rewardPerPress,
+  roundMoney,
   runAutomation,
   upgradeStatus,
   type KeyboardState,
@@ -24,6 +26,7 @@ import { simulatePlay } from './simulatePlay';
 
 const now = 1_000_000;
 const { baseReward, rewardPerLevel } = keyboardConfig;
+const createKeyboard = () => plugIn(createUnplugged());
 const ids = (state: KeyboardState) => ownedKeys(state).map(({ id }) => id);
 
 /** Tastatur, auf der genau diese Upgrades gekauft sind. */
@@ -77,12 +80,30 @@ describe('pressKey', () => {
   });
 });
 
+describe('Kabel', () => {
+  it('bringt erst Geld, wenn es eingesteckt ist', () => {
+    const loose = createUnplugged();
+    expect(pressKey(loose, 'E', now)).toEqual({ state: loose, events: [] });
+    expect(pressKey(plugIn(loose), 'E', now).state.money).toBe(1);
+  });
+
+  it('hält auch die Automatik an, bis es steckt', () => {
+    const loose = { ...withUpgrades('autoPress'), pluggedIn: false, autoAt: [now] };
+    expect(runAutomation(loose, now + 1).events).toEqual([]);
+    expect(runAutomation(plugIn(loose), now + 1).events).toHaveLength(1);
+  });
+
+  it('ist mit der kabellosen Tastatur nicht mehr nötig', () => {
+    expect(pressKey({ ...withUpgrades('wireless'), pluggedIn: false }, 'E', now).events).toHaveLength(1);
+  });
+});
+
 describe('Wirkung der Upgrades', () => {
   it('erhöht Geld pro Klick und kürzt die Abklingzeit genau wie in den Daten', () => {
     for (const { id, clickBonus = 0, cooldownCut = 0 } of keyboardUpgrades) {
       const state = withUpgrades(id);
       const base = baseReward + (id === 'moreMoney' ? rewardPerLevel : 0);
-      expect(rewardPerPress(state), id).toBe(Math.round(base * (1 + clickBonus)));
+      expect(rewardPerPress(state), id).toBe(roundMoney(base * (1 + clickBonus)));
       expect(cooldownMs(state), id).toBe(Math.round(5000 * (1 - cooldownCut)));
     }
   });
@@ -151,7 +172,7 @@ describe('Wirkung der Upgrades', () => {
     const state = withUpgrades('learning');
     state.keys.E = { pressedAt: 0, readyAt: 0, presses: 50 };
     expect(learnedBonus(state, 'E')).toBeCloseTo(0.1);
-    expect(pressKey(state, 'E', now).events[0]?.reward).toBe(11);
+    expect(pressKey(state, 'E', now).events[0]?.reward).toBe(1.1);
     state.keys.E.presses = 100_000;
     expect(learnedBonus(state, 'E')).toBe(0.5);
   });
@@ -232,6 +253,15 @@ describe('Skilltree', () => {
   it('lässt am Anfang mehrere Zweige zur Wahl', () => {
     const open = keyboardUpgrades.filter(({ id }) => upgradeStatus({ ...createKeyboard(), money: 1e9 }, id) === 'available');
     expect(new Set(open.map(({ branch }) => branch)).size).toBeGreaterThanOrEqual(5);
+  });
+
+  it('macht das erste Upgrade nach fünf Klicks bezahlbar', () => {
+    let state = createKeyboard();
+    for (let index = 0; index < 5; index += 1) {
+      state = pressKey(state, 'E', now + index * 5000).state;
+    }
+    expect(state.money).toBe(5);
+    expect(upgradeStatus(state, 'moreMoney')).toBe('available');
   });
 
   it('dauert mit einem Klick pro Sekunde ungefähr zwei Stunden', () => {

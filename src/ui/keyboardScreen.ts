@@ -1,13 +1,15 @@
 import {
   availableUpgrades,
+  comboReward,
   cooldownLeft,
   cooldownMs,
   hasUpgrade,
+  isConnected,
   ownedKeys,
+  plugIn,
   pressKey,
   rewardPerPress,
 } from '../logic/keyboard';
-import { keyboardConfig } from '../data/keyboard';
 import type { App, Screen } from './app';
 import { button, el } from './dom';
 import { createKeyboardBoard } from './keyboardBoard';
@@ -18,15 +20,26 @@ export function keyboardScreen(app: App): Screen {
   const { texts } = app;
   const { unlimitedMoney } = app.settings;
   const header = gameHeader(app, texts.keyboard, () => app.show('menu'));
-  const board = createKeyboardBoard(app, press);
+  const board = createKeyboardBoard(app, { onPress: press, onPlugIn: connect });
   const facts = el('p', { className: 'facts' });
   const combo = el('p', { className: 'combo' });
   const badge = el('span', { className: 'badge' });
   const openTree = button(texts.skillTree, 'button accent', () => app.show('skilltree'), 'tree');
   openTree.append(badge);
+  const hint = el('p', { className: 'hint', role: 'status' }, texts.plugHint);
   const banner = el('p', { className: 'celebration', role: 'status' });
 
+  function connect(): void {
+    app.setKeyboard(plugIn(app.keyboard));
+    update();
+    board.focusFirstKey();
+  }
+
   function press(key: string): void {
+    if (!isConnected(app.keyboard)) {
+      board.nudgePlug();
+      return;
+    }
     const { state, events } = pressKey(app.keyboard, key, app.now());
     if (events.length > 0) {
       app.setKeyboard(state);
@@ -42,7 +55,7 @@ export function keyboardScreen(app: App): Screen {
     const keys = ownedKeys(keyboard);
     const ready = keys.filter(({ id }) => cooldownLeft(keyboard, id, now) === 0).length;
     const items = [
-      texts.perPress(app.formatNumber(rewardPerPress(keyboard))),
+      texts.perPress(app.formatMoney(rewardPerPress(keyboard))),
       texts.cooldown(app.formatNumber(cooldownMs(keyboard) / 1000, 1)),
       texts.readyKeys(app.formatNumber(ready), app.formatNumber(keys.length)),
     ];
@@ -56,6 +69,7 @@ export function keyboardScreen(app: App): Screen {
       }
     });
 
+    hint.hidden = isConnected(keyboard);
     combo.hidden = !hasUpgrade(keyboard, 'combos');
     if (keyboard.combo) {
       const { keys: comboKeys, progress } = keyboard.combo;
@@ -71,7 +85,7 @@ export function keyboardScreen(app: App): Screen {
           el(
             'strong',
             {},
-            `+${app.formatNumber(rewardPerPress(keyboard) * keyboardConfig.combo.rewardFactor)}`,
+            `+${app.formatMoney(comboReward(keyboard))}`,
           ),
         );
       }
@@ -95,7 +109,7 @@ export function keyboardScreen(app: App): Screen {
     'div',
     { className: 'game' },
     header.root,
-    el('section', { className: 'stage', ariaLabel: texts.keyboard }, board.root, banner),
+    el('section', { className: 'stage', ariaLabel: texts.keyboard }, board.root, hint, banner),
     el('footer', {}, facts, combo, openTree),
   );
 

@@ -10,6 +10,7 @@ import {
   findUpgrade,
   hasUpgrade,
   nextCost,
+  roundMoney,
   upgradeLevel,
   upgradeStatus,
 } from '../logic/keyboard';
@@ -155,7 +156,7 @@ export function skillTreeScreen(app: App): Screen {
     }
     const status = upgradeStatus(app.keyboard, selected, unlimitedMoney);
     const cost = nextCost(app.keyboard, selected);
-    const missing = (cost ?? 0) - app.keyboard.money;
+    const missing = roundMoney((cost ?? 0) - app.keyboard.money);
     const signature = `${selected}/${status}/${cost}/${status === 'tooExpensive' ? missing : ''}`;
     if (state.dataset.signature !== signature) {
       state.dataset.signature = signature;
@@ -164,7 +165,7 @@ export function skillTreeScreen(app: App): Screen {
       } else {
         state.replaceChildren(pixelImage('coin'), `${texts.cost}: ${app.formatNumber(cost)}`);
         if (status === 'tooExpensive') {
-          state.append(el('span', { className: 'muted' }, texts.missing(app.formatNumber(missing))));
+          state.append(el('span', { className: 'muted' }, texts.missing(app.formatMoney(missing < 1000 ? missing : Math.ceil(missing)))));
         }
       }
       buy.hidden = cost === undefined;

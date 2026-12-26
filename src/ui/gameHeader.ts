@@ -24,7 +24,7 @@ export function gameHeader(app: App, title: string, onBack: () => void) {
   return {
     root,
     update(): void {
-      const text = settings.unlimitedMoney ? '∞' : app.formatNumber(app.keyboard.money);
+      const text = settings.unlimitedMoney ? '∞' : app.formatMoney(app.keyboard.money);
       if (money.textContent !== text) {
         money.textContent = text;
       }

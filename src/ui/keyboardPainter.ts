@@ -16,8 +16,8 @@ import { drawLargeCharacter, drawSmallText, smallTextWidth, type DrawRect } from
 export const keyPitchX = 20;
 export const keyPitchY = 21;
 const keyHeight = 20;
-const marginX = 25;
-const marginTop = 45;
+const marginX = 30;
+const marginTop = 50;
 const marginBottom = 24;
 
 export interface PlacedKey extends KeyDefinition {
@@ -143,6 +143,32 @@ export interface BoardFrame {
   /** Millisekunden seit Beginn der Abschlussanimation, sonst `undefined`. */
   celebration: number | undefined;
   reducedMotion: boolean;
+  /** Dezimalzeichen für Beträge über den Tasten. */
+  decimalSeparator: string;
+  /** Lage des Steckers, solange er noch nicht steckt. */
+  plug: PlugPosition;
+  held: boolean;
+  /** Millisekunden seit dem Einstecken, sonst `Infinity`. */
+  sincePlugged: number;
+}
+
+/** Mitte der Steckerspitze. */
+export interface PlugPosition {
+  x: number;
+  y: number;
+}
+
+export const plugWidth = 11;
+export const plugHeight = 19;
+
+/** Hier sitzt der Stecker, wenn er steckt. */
+export function socketPosition(layout: BoardLayout): PlugPosition {
+  return { x: Math.round(layout.width / 2), y: 4 };
+}
+
+/** Hier liegt der Stecker am Anfang. */
+export function loosePlugPosition(layout: BoardLayout): PlugPosition {
+  return { x: Math.round(layout.width / 2) + 27, y: 17 };
 }
 
 export const celebrationMs = 8000;
@@ -417,24 +443,29 @@ function drawCap(rect: DrawRect, colors: CapPalette, key: PlacedKey, depth: numb
   }
 }
 
-/** Kabel mit Stecker, oder Funkwellen, sobald die Tastatur kabellos ist. */
-function drawConnection(rect: DrawRect, { state, layout, now, reducedMotion }: BoardFrame): void {
+/** Anschluss mit Kabel und Stecker, oder Funkwellen, sobald die Tastatur kabellos ist. */
+function drawConnection(rect: DrawRect, frame: BoardFrame): void {
+  const { state, layout, now, reducedMotion } = frame;
   const time = reducedMotion ? 0 : now;
-  const startX = Math.round(layout.width / 2);
-  const touching = layout.keys.filter(({ left, pixelWidth }) => left - 3 <= startX && left + pixelWidth + 3 >= startX);
+  const socket = socketPosition(layout);
+  const startX = socket.x;
+  const touching = layout.keys.filter(
+    ({ left, pixelWidth }) => left - 3 <= startX && left + pixelWidth + 3 >= startX,
+  );
   const caseTop = Math.min(...touching.map(({ top }) => top)) - caseStyle(state).pad;
 
   if (hasUpgrade(state, 'wireless')) {
-    // Kleiner Sender am Gehäuse, davon steigen Wellen auf
+    // Kleiner Sender am Gehäuse, davon steigen Wellen zum Empfänger auf
+    drawSocket(rect, socket, true);
     rect('#12151b', startX - 5, caseTop - 4, 11, 6);
     rect(accent, startX - 1, caseTop - 2, 3, 1);
     drawWaves(rect, startX, caseTop - 7, Math.floor(time / 260) % 4);
     return;
   }
 
+  const plug = state.pluggedIn ? socket : frame.plug;
   const strong = hasUpgrade(state, 'strongCable');
-  const better = hasUpgrade(state, 'betterConnection');
-  const path = cablePath(startX, caseTop);
+  const path = cablePath(startX, caseTop, plug, state.pluggedIn);
   const thickness = strong ? 5 : 3;
   const offset = (thickness - 1) / 2;
   for (const [x, y] of path) {
@@ -444,48 +475,100 @@ function drawConnection(rect: DrawRect, { state, layout, now, reducedMotion }: B
     const braid = strong && Math.floor(index / 3) % 2 === 0;
     rect(braid ? '#7c889c' : '#4a5563', x - offset, y - offset, thickness, thickness);
   });
-  if (hasUpgrade(state, 'fastConnection')) {
+  if (hasUpgrade(state, 'fastConnection') && state.pluggedIn) {
     // Datenpakete laufen durch das Kabel
-    for (let index = Math.floor(time / 22) % 16; index < path.length; index += 16) {
-      const [x, y] = path[path.length - 1 - index] ?? [0, 0];
+    for (let index = Math.floor(time / 40) % 12; index < path.length; index += 12) {
+      const [x, y] = path[index] ?? [0, 0];
       rect('#7fd6ff', x - 1, y - 1, 3, 3);
     }
   }
   // Knickschutz am Gehäuse
   rect('#12151b', startX - 5, caseTop - 5, 11, 7);
   rect('#4a5563', startX - 4, caseTop - 4, 9, 2);
-  // Stecker
-  const [endX, endY] = path.at(-1) ?? [startX, caseTop];
-  rect('#12151b', endX, endY - 5, 10, 11);
-  rect('#5a6779', endX + 1, endY - 4, 8, 9);
-  rect('#7c889c', endX + 1, endY - 4, 8, 1);
-  rect('#12151b', endX + 10, endY - 4, 8, 9);
-  rect(better ? gold : '#c5cbd9', endX + 10, endY - 3, 7, 7);
-  rect(better ? '#8a6216' : '#6d778c', endX + 12, endY - 1, 2, 1);
-  rect(better ? '#8a6216' : '#6d778c', endX + 12, endY + 1, 2, 1);
+
+  if (state.pluggedIn) {
+    drawPlug(rect, plug, hasUpgrade(state, 'betterConnection'), false);
+    drawSocket(rect, socket, true);
+    if (frame.sincePlugged < 600 && !reducedMotion) {
+      drawPlugSparks(rect, socket, frame.sincePlugged / 600);
+    }
+  } else {
+    drawSocket(rect, socket, false);
+    if (!frame.held) {
+      drawTrail(rect, plug, socket, reducedMotion ? 2 : Math.floor(time / 160));
+    }
+    drawPlug(rect, plug, hasUpgrade(state, 'betterConnection'), true);
+  }
   if (hasUpgrade(state, 'radio')) {
     drawWaves(rect, startX - 14, caseTop - 5, Math.floor(time / 260) % 4);
     rect(accent, startX - 15, caseTop - 3, 3, 3);
   }
 }
 
-/** Vom Gehäuse nach oben, dann im Bogen nach rechts zum Stecker. */
-function cablePath(startX: number, startY: number): [number, number][] {
+/** Kasten mit Buchse. Das Lämpchen zeigt, ob die Tastatur verbunden ist. */
+function drawSocket(rect: DrawRect, { x }: PlugPosition, connected: boolean): void {
+  rect('#12151b', x - 17, 0, 35, 12);
+  rect('#4a5563', x - 16, 1, 33, 9);
+  rect('#6f7d90', x - 16, 1, 33, 1);
+  rect('#343c49', x - 16, 9, 33, 2);
+  rect('#0a0c10', x - 5, 6, 11, 6);
+  if (!connected) {
+    rect(accent, x - 3, 8, 7, 2);
+  }
+  rect('#12151b', x + 10, 4, 4, 4);
+  rect(connected ? '#3ddc84' : '#ff5a4d', x + 11, 5, 2, 2);
+}
+
+function drawPlug(rect: DrawRect, { x, y }: PlugPosition, golden: boolean, loose: boolean): void {
+  const contact = golden ? '#8a6216' : '#6d778c';
+  rect('#12151b', x - 4, y, 9, 9);
+  rect(golden ? gold : '#c5cbd9', x - 3, y + 1, 7, 7);
+  rect(contact, x - 2, y + 3, 2, 2);
+  rect(contact, x + 1, y + 3, 2, 2);
+  rect('#12151b', x - 5, y + 8, plugWidth, 11);
+  rect(loose ? '#6f7d90' : '#5a6779', x - 4, y + 9, 9, 9);
+  rect('#93a0b3', x - 4, y + 9, 9, 1);
+  rect('#4a5563', x - 2, y + 12, 5, 1);
+  rect('#4a5563', x - 2, y + 14, 5, 1);
+}
+
+/** Wandernde Punkte vom Stecker zur Buchse, damit klar ist, wohin er gehört. */
+function drawTrail(rect: DrawRect, from: PlugPosition, to: PlugPosition, step: number): void {
+  const dots = 5;
+  for (let index = 1; index <= dots; index += 1) {
+    const t = index / (dots + 1);
+    const x = from.x + (to.x - from.x) * t;
+    const y = from.y - 3 + (to.y + 10 - from.y) * t - Math.sin(t * Math.PI) * 2;
+    rect(step % (dots + 2) === index ? gold : '#9aa5bd', Math.round(x), Math.round(y), 2, 2);
+  }
+}
+
+function drawPlugSparks(rect: DrawRect, { x }: PlugPosition, progress: number): void {
+  for (let index = 0; index < 12; index += 1) {
+    const angle = (index / 12) * Math.PI * 2;
+    const reach = 8 + (1 - (1 - progress) ** 2) * 14;
+    const color = index % 2 === 0 ? gold : '#7fd6ff';
+    rect(color, Math.round(x + Math.cos(angle) * reach), Math.round(12 + Math.sin(angle) * reach), 2, 2);
+  }
+}
+
+/** Kabel vom Gehäuse zum Stecker. Lose hängt es durch, eingesteckt schwingt es leicht. */
+function cablePath(startX: number, startY: number, plug: PlugPosition, pluggedIn: boolean): [number, number][] {
+  const endY = plug.y + plugHeight - 1;
+  const slack = pluggedIn ? 5 : 0;
+  const bend = pluggedIn ? 8 : 18;
   const points: [number, number][] = [];
-  const turnY = 10;
-  const radius = 5;
-  for (let y = startY; y > turnY + radius; y -= 1) {
-    points.push([startX, y]);
-  }
-  for (let step = 1; step <= 8; step += 1) {
-    const angle = (step / 8) * (Math.PI / 2);
-    points.push([
-      Math.round(startX + radius * (1 - Math.cos(angle))),
-      Math.round(turnY + radius * (1 - Math.sin(angle))),
-    ]);
-  }
-  for (let x = startX + radius + 1; x <= startX + 13; x += 1) {
-    points.push([x, turnY]);
+  for (let step = 0; step <= 120; step += 1) {
+    const t = step / 120;
+    const u = 1 - t;
+    const along = (a: number, b: number, c: number, d: number): number =>
+      Math.round(u ** 3 * a + 3 * u * u * t * b + 3 * u * t * t * c + t ** 3 * d);
+    const x = along(startX, startX - slack * 2, plug.x + slack * 2, plug.x);
+    const y = along(startY, startY - bend, endY + bend, endY);
+    const last = points.at(-1);
+    if (last?.[0] !== x || last[1] !== y) {
+      points.push([x, y]);
+    }
   }
   return points;
 }
@@ -501,10 +584,14 @@ function drawWaves(rect: DrawRect, x: number, y: number, count: number): void {
 }
 
 /** 12345 wird zu 12K, damit die Zahl über eine Taste passt. */
-function shortNumber(value: number): string {
-  if (value >= 1e6) return `${(value / 1e6).toFixed(1)}M`;
-  if (value >= 1e4) return `${Math.round(value / 1000)}K`;
-  return String(value);
+function shortNumber(value: number, decimalSeparator: string): string {
+  let text = String(value < 1000 ? value : Math.floor(value));
+  if (value >= 1e6) {
+    text = `${(value / 1e6).toFixed(1)}M`;
+  } else if (value >= 1e4) {
+    text = `${Math.round(value / 1000)}K`;
+  }
+  return text.replace('.', decimalSeparator);
 }
 
 const rewardColors: Record<PressEvent['kind'], string> = {
@@ -514,7 +601,8 @@ const rewardColors: Record<PressEvent['kind'], string> = {
   combo: '#12151b',
 };
 
-function drawEvents(rect: DrawRect, { state, layout, now, events, reducedMotion }: BoardFrame): void {
+function drawEvents(rect: DrawRect, frame: BoardFrame): void {
+  const { state, layout, now, events, reducedMotion } = frame;
   const effects = hasUpgrade(state, 'lightEffects');
   for (const event of events) {
     const key = layout.keys.find(({ id }) => id === event.key);
@@ -529,7 +617,7 @@ function drawEvents(rect: DrawRect, { state, layout, now, events, reducedMotion 
     if (!key || progress >= 1 || progress < 0) {
       continue;
     }
-    const text = `+${shortNumber(event.reward)}`;
+    const text = `+${shortNumber(event.reward, frame.decimalSeparator)}`;
     const width = smallTextWidth(text);
     const left = Math.round(key.left + (key.pixelWidth - width) / 2);
     const rise = reducedMotion ? 6 : (1 - (1 - progress) ** 3) * 8;

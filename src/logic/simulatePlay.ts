@@ -5,6 +5,7 @@ import {
   createKeyboard,
   nextCost,
   ownedKeys,
+  plugIn,
   pressKey,
   runAutomation,
   upgradeStatus,
@@ -22,7 +23,7 @@ export interface Purchase {
  */
 export function simulatePlay(clickEveryMs: number, limitSeconds: number): Purchase[] {
   const purchases: Purchase[] = [];
-  let state = createKeyboard(7);
+  let state = plugIn(createKeyboard(7));
   let target: UpgradeId | undefined;
   for (let now = 1_000_000; now < 1_000_000 + limitSeconds * 1000; now += clickEveryMs) {
     state = runAutomation(state, now).state;
