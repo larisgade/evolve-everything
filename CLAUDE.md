@@ -35,8 +35,20 @@ Baue keine Spielinhalte, solange im Konzept unter „Spielidee“ noch „offen�
 - Die Seite liegt unter einem Unterpfad (`/evolve-everything/`). Binde Dateien deshalb über
   `import` ein, nicht über Pfade, die mit `/` beginnen.
 - Jeder Merge in `main` geht sofort online (`.github/workflows/pages.yml`).
-- Repository und Webseite sind öffentlich. Lege hier keine Passwörter, Schlüssel oder
-  persönlichen Daten ab.
+
+## Öffentliches Repository
+
+Repository und Webseite sind für alle sichtbar, auch der gesamte Git-Verlauf.
+
+- Checke niemals Secrets ein: Passwörter, API-Schlüssel, Tokens, private Schlüssel, `.env`-Dateien.
+- Checke niemals persönliche Daten ein: echte Namen, E-Mail-Adressen, Anschriften, Telefonnummern,
+  private Fotos, Pfade mit Benutzernamen. Das gilt auch für Tests, Beispieldaten, Screenshots,
+  Commit-Nachrichten und Pull Requests.
+- Was im Code der Webseite steht, kann jeder lesen. Braucht eine Funktion einen geheimen Schlüssel,
+  bau sie nicht ein, sondern sprich mit dem Nutzer über einen anderen Weg.
+- Sieh dir vor jedem Commit `git diff --staged` daraufhin an.
+- Ist doch etwas hineingeraten, sag es dem Nutzer sofort. Löschen reicht nicht, weil es im Verlauf
+  bleibt. Ein Secret muss gesperrt und ersetzt werden.
 
 ## Code
 
