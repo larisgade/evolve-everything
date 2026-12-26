@@ -5,8 +5,8 @@ Diese Datei gilt für jede Claude-Sitzung in diesem Repository. Was das Spiel is
 
 ## Stand
 
-Es gibt noch keinen Spielcode. Spielidee und Technik sind noch nicht entschieden.
-Lege kein Projektgerüst an, solange im Konzept unter „Technik“ noch „offen“ steht.
+Das Projektgerüst steht, die Webseite zeigt nur einen Platzhalter. Die Spielidee ist noch offen.
+Baue keine Spielinhalte, solange im Konzept unter „Spielidee“ noch „offen“ steht.
 
 ## Wer entscheidet was
 
@@ -26,6 +26,18 @@ Lege kein Projektgerüst an, solange im Konzept unter „Technik“ noch „offe
 - Ein Pull Request enthält ein Thema. Die Beschreibung sagt, was sich beim Spielen ändert und
   wie der Nutzer es ausprobiert.
 
+## Technik
+
+- Das Spiel ist eine statische Webseite auf GitHub Pages, ohne eigenen Server.
+- TypeScript, gebaut mit Vite, getestet mit Vitest.
+- Spiellogik liegt in `src/logic/` und greift nicht auf Browser-Funktionen zu.
+  Tests liegen als `*.test.ts` neben der Datei, die sie prüfen.
+- Die Seite liegt unter einem Unterpfad (`/evolve-everything/`). Binde Dateien deshalb über
+  `import` ein, nicht über Pfade, die mit `/` beginnen.
+- Jeder Merge in `main` geht sofort online (`.github/workflows/pages.yml`).
+- Repository und Webseite sind öffentlich. Lege hier keine Passwörter, Schlüssel oder
+  persönlichen Daten ab.
+
 ## Code
 
 - Bezeichner im Code sind englisch. Texte für Spieler, Dokumente und Pull Requests sind deutsch.
@@ -33,7 +45,7 @@ Lege kein Projektgerüst an, solange im Konzept unter „Technik“ noch „offe
 - Balancing-Werte (Kosten, Geschwindigkeiten, Wahrscheinlichkeiten) stehen in Datendateien,
   nicht verstreut in der Logik.
 - Bewegung und Zeit hängen an der vergangenen Zeit, nicht an der Bildrate.
-- Zufall in der Spiellogik läuft über einen Generator mit setzbarem Startwert.
+- Zufall in der Spiellogik läuft über `createRandom` aus `src/logic/random.ts`, nie über `Math.random`.
 - Spielstände tragen eine Versionsnummer. Eine Änderung am Format darf alte Stände nicht zerstören.
 - Neue Abhängigkeiten nur, wenn sie deutlich Arbeit sparen. Begründe sie im Pull Request.
 
@@ -54,4 +66,9 @@ Konntest du einen Punkt nicht prüfen, schreib das ausdrücklich dazu.
 
 ## Befehle
 
-Noch keine. Trag hier Start, Test und Build ein, sobald das Projektgerüst steht.
+- `npm ci`: Abhängigkeiten installieren
+- `npm run dev`: Spiel lokal starten
+- `npm test`: Tests ausführen
+- `npm run check`: Typen prüfen
+- `npm run build`: Typen prüfen und fertige Webseite nach `dist/` bauen
+- `npm run preview`: gebaute Webseite lokal ansehen
