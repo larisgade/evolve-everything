@@ -15,7 +15,7 @@ Baue keine Spielinhalte, solange im Konzept unter „Spielidee“ noch „offen�
 - Erfinde keine Spielinhalte, die das Konzept nicht hergibt. Schlag sie vor, oder baue sie als
   klar benannten Platzhalter und sag das dazu.
 - Widersprechen sich Konzept und Code, frag nach, welches von beiden gilt.
-- Trifft der Nutzer eine Entscheidung zum Spiel, trag sie im selben Pull Request ins Konzept ein.
+- Trifft der Nutzer eine Entscheidung zum Spiel, trag sie im selben Commit ins Konzept ein.
 
 ## Arbeitsweise
 
@@ -23,8 +23,15 @@ Baue keine Spielinhalte, solange im Konzept unter „Spielidee“ noch „offen�
 - Baue zuerst den Spielkern in einfachster Form. Grafik, Ton und Menüs kommen erst dazu,
   wenn der Kern Spaß macht.
 - Setze nur um, was verlangt ist. Weitere Ideen gehören in die Ideenliste im Konzept.
-- Ein Pull Request enthält ein Thema. Die Beschreibung sagt, was sich beim Spielen ändert und
-  wie der Nutzer es ausprobiert.
+- Committe fertige Änderungen direkt nach `main`, ohne Pull Request. Das hat der Nutzer so
+  festgelegt. Arbeitest du auf einem anderen Branch, push mit `git push origin HEAD:main`.
+  Einen Pull Request gibt es nur, wenn der Nutzer einen verlangt.
+- `main` geht sofort online. Führe deshalb vor jedem Push `npm test` und `npm run build` aus und
+  push nur, wenn beides durchläuft. Prüfe danach, ob die Veröffentlichung geklappt hat.
+- Lehnt GitHub den Push ab, hol zuerst den neuen Stand von `main`. Überschreibe `main` nie mit
+  einem Force-Push, außer der Nutzer verlangt es ausdrücklich.
+- Ein Commit enthält ein Thema. Sag dem Nutzer danach, was sich beim Spielen ändert und wie er
+  es ausprobiert.
 
 ## Technik
 
@@ -34,7 +41,7 @@ Baue keine Spielinhalte, solange im Konzept unter „Spielidee“ noch „offen�
   Tests liegen als `*.test.ts` neben der Datei, die sie prüfen.
 - Die Seite liegt unter einem Unterpfad (`/evolve-everything/`). Binde Dateien deshalb über
   `import` ein, nicht über Pfade, die mit `/` beginnen.
-- Jeder Merge in `main` geht sofort online (`.github/workflows/pages.yml`).
+- Jeder Push nach `main` geht sofort online (`.github/workflows/pages.yml`).
 
 ## Öffentliches Repository
 
@@ -52,14 +59,14 @@ Repository und Webseite sind für alle sichtbar, auch der gesamte Git-Verlauf.
 
 ## Code
 
-- Bezeichner im Code sind englisch. Texte für Spieler, Dokumente und Pull Requests sind deutsch.
+- Bezeichner im Code sind englisch. Texte für Spieler, Dokumente und Commit-Nachrichten sind deutsch.
 - Trenne Spiellogik von Darstellung und Eingabe, damit die Logik ohne Bildschirm testbar ist.
 - Balancing-Werte (Kosten, Geschwindigkeiten, Wahrscheinlichkeiten) stehen in Datendateien,
   nicht verstreut in der Logik.
 - Bewegung und Zeit hängen an der vergangenen Zeit, nicht an der Bildrate.
 - Zufall in der Spiellogik läuft über `createRandom` aus `src/logic/random.ts`, nie über `Math.random`.
 - Spielstände tragen eine Versionsnummer. Eine Änderung am Format darf alte Stände nicht zerstören.
-- Neue Abhängigkeiten nur, wenn sie deutlich Arbeit sparen. Begründe sie im Pull Request.
+- Neue Abhängigkeiten nur, wenn sie deutlich Arbeit sparen. Begründe sie in der Commit-Nachricht.
 
 ## Grafik, Ton und andere Inhalte
 
