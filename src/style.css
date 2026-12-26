@@ -767,6 +767,14 @@ dialog > .icon {
   -webkit-tap-highlight-color: transparent;
 }
 
+.cube.grabbable {
+  cursor: grab;
+}
+
+.cube.grabbable:active {
+  cursor: grabbing;
+}
+
 .cube-stage .board {
   bottom: 4.5rem;
 }

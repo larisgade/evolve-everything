@@ -75,7 +75,8 @@ Ein Prototyp zum Testen, keine fertige Veröffentlichung.
 - Vorgabe: im selben Pixelstil wie die Tastatur. Beginnt als alter, schäbiger Würfel, den man mit einer
   Animation dreht, und wird bis zu einem riesigen Würfel mit 100 × 100 Feldern je Seite ausgebaut, der sich
   von selbst dreht und sich lösen lässt.
-- Drehen: an einer Ebene ziehen oder sie anklicken. Jede Drehung bringt Geld, danach klemmt der Würfel kurz.
+- Drehen: eine Ebene mit Finger oder Maus greifen und in die gewünschte Richtung wischen. Bloßes Antippen
+  dreht irgendwo zufällig. Jede Drehung bringt Geld, danach klemmt der Würfel kurz.
 - Die Mechanik ist echt. Wer alle Seiten einfarbig bekommt, erhält eine Prämie, danach wird neu gemischt.
 - Der Würfel hat eigenes Geld, einen eigenen Skilltree und eigene Errungenschaften.
 - Im Spiel heißt er „Zauberwürfel“, weil „Rubik's Cube“ eine geschützte Marke ist. Eintippen kann man beides.
@@ -108,6 +109,7 @@ Ein Prototyp zum Testen, keine fertige Veröffentlichung.
 | 2026-12-26 | Die ersten 15 Upgrades der Tastatur sind günstiger | Der Anfang dauerte dem Nutzer zu lang |
 | 2026-12-26 | Einstellungen lassen sich im Spiel öffnen, dort speichern und zur Lobby (Hauptmenü) zurück | Vorgabe des Nutzers |
 | 2026-12-26 | Zauberwürfel als zweites Objekt im Pixelstil, Tippfehler bei Objektnamen werden erkannt | Vorgabe des Nutzers |
+| 2026-12-26 | Würfel: Wischen dreht in Wischrichtung, Antippen dreht zufällig | Vorgabe des Nutzers |
 
 ## Ideenliste
 

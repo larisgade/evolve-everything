@@ -8,6 +8,7 @@ import {
   solverReady,
   turnCooldownMs,
   turnCube,
+  turnRandomly,
   type CubeResult,
 } from '../logic/cube';
 import type { App, Screen } from './app';
@@ -23,7 +24,10 @@ export function cubeScreen(app: App): Screen {
   const { texts } = app;
   const { unlimitedMoney } = app.settings;
   const header = gameHeader(app, texts.cube, () => app.show('menu'), () => app.cube.money);
-  const board = createCubeBoard(app, (turn) => play(turnCube(app.cube, turn, app.now())));
+  const board = createCubeBoard(app, {
+    onTurn: (turn) => play(turnCube(app.cube, turn, app.now())),
+    onTap: () => play(turnRandomly(app.cube, app.now())),
+  });
   const hint = el('p', { className: 'hint', role: 'status' }, texts.turnHint);
   const banner = el('p', { className: 'celebration', role: 'status' }, texts.cubeCelebration);
   const solve = button(texts.solveNow, 'button', () => play(solveCube(app.cube, app.now())), 'solver');

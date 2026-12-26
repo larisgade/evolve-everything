@@ -51,8 +51,8 @@ export interface CubeFrame {
   turning: { turn: Turn; progress: number } | undefined;
   /** Zug, den der Lösungsweg anzeigt. */
   hint: Turn | undefined;
-  /** Zug unter dem Mauszeiger. */
-  hover: Turn | undefined;
+  /** Gewischter Zug, der wartet, bis der Würfel nicht mehr klemmt. */
+  waiting: Turn | undefined;
   yaw: number;
   now: number;
   labels: readonly CubeLabel[];
@@ -65,7 +65,7 @@ export interface CubeFrame {
 }
 
 /** Kantenlänge in Spielpixeln. Große Würfel brauchen mehr Platz für ihre Felder. */
-function edgeLength(size: number): number {
+export function edgeLength(size: number): number {
   if (size >= 100) return 150;
   if (size >= 20) return 124;
   return 60 + size * 4;
@@ -483,7 +483,7 @@ function stickerShader(
     if (turn.axis === axisV) layer = Math.floor(v);
     return layer >= turn.from && layer <= turn.to;
   };
-  const { hint, hover } = frame.turning ? { hint: undefined, hover: undefined } : frame;
+  const { hint, waiting } = frame.turning ? { hint: undefined, waiting: undefined } : frame;
   const chevron = (turn: Turn, u: number, v: number): boolean => {
     if (turn.axis === normal) {
       return false;
@@ -539,8 +539,8 @@ function stickerShader(
     color = scaled(color, look.glow ? Math.min(1.08, face.light + 0.14) : face.light);
     if (hinted && hint && chevron(hint, u, v)) {
       color = mix(color, white, 0.8);
-    } else if (hover && inTurn(hover, u, v)) {
-      color = mix(color, white, 0.16);
+    } else if (waiting && inTurn(waiting, u, v)) {
+      color = mix(color, white, 0.3);
     }
     if (frame.sinceSolved < 700 && !frame.reducedMotion) {
       // Ein heller Streifen läuft über den gelösten Würfel

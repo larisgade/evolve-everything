@@ -4,6 +4,7 @@ import {
   hasCubeUpgrade,
   solvingTurn,
   turnAround,
+  turnCooldownLeft,
   turnCooldownMs,
   type CubeEvent,
 } from '../logic/cube';
@@ -21,6 +22,7 @@ import {
   axisOnScreen,
   createCubePainter,
   cubeImageSize,
+  edgeLength,
   hitCube,
   labelMs,
   startYaw,
@@ -43,19 +45,50 @@ export interface CubeBoard {
 /** Ein Schritt der Animation. Ohne `turn` ist es eine Pause. */
 interface Step {
   turn?: Turn;
+  /** So weit hat der Spieler die Ebene schon gezogen, von 0 bis 1. */
+  from?: number;
   ms: number;
   /** Wird beim Beginn des Schritts angezeigt. */
   label?: Omit<CubeLabel, 'at'>;
 }
 
 const maxScale = 6;
-/** Ab so vielen Spielpixeln zählt eine Bewegung als Ziehen. */
-const dragDistance = 7;
+export interface CubeActions {
+  /** Der Spieler hat eine Ebene in eine Richtung gewischt. */
+  onTurn(turn: Turn): void;
+  /** Der Spieler hat den Würfel nur angetippt. */
+  onTap(): void;
+}
+
+/** Eine Ebene, die der Spieler gerade festhält. */
+interface Grip {
+  x: number;
+  y: number;
+  hit: CubeHit;
+  since: number;
+  /** Steht fest, sobald die Wischrichtung klar ist. */
+  drag?: {
+    along: Axis;
+    turnAxis: Axis;
+    /** Vorzeichen: positive Bewegung entlang der Achse dreht so herum. */
+    forward: number;
+    /** Wie weit gezogen wurde, von -1 bis 1 (eine Vierteldrehung). */
+    amount: number;
+  };
+}
+
+/** Ab so vielen CSS-Pixeln zählt eine Bewegung als Wischen, darunter als Antippen. */
+const dragDistance = 9;
+/** Ein kurzer Wisch dreht immer, ein langsames Ziehen erst ab diesem Anteil einer Vierteldrehung. */
+const swipeMs = 350;
+const turnThreshold = 0.2;
+/** So weit gibt eine klemmende Ebene nach. */
+const jammedAmount = 0.07;
 /** Mehr Rückstand holt die Anzeige nicht auf, sondern springt zum aktuellen Stand. */
 const maxBacklogMs = 6000;
 
-/** Leinwand mit dem Würfel. Ohne `onTurn` ist sie nur eine Vorschau. */
-export function createCubeBoard(app: App, onTurn?: (turn: Turn) => void): CubeBoard {
+/** Leinwand mit dem Würfel. Ohne `actions` ist sie nur eine Vorschau. */
+export function createCubeBoard(app: App, actions?: CubeActions): CubeBoard {
   const canvas = el('canvas', { className: 'pixelated' });
   canvas.setAttribute('aria-hidden', 'true');
   const context = canvas.getContext('2d');
@@ -76,10 +109,15 @@ export function createCubeBoard(app: App, onTurn?: (turn: Turn) => void): CubeBo
   let yaw = startYaw;
   let targetYaw = startYaw;
   let scale = 1;
-  let hover: Turn | undefined;
-  let grip: { x: number; y: number; hit: CubeHit } | undefined;
+  let grip: Grip | undefined;
+  /** Losgelassene Ebene, die zurückfedert. */
+  let released: { turn: Turn; amount: number; at: number } | undefined;
+  /** Eingabe, die wartet, bis der Würfel nicht mehr klemmt. Es zählt immer nur die letzte. */
+  let waiting: { turn: Turn | undefined } | undefined;
+  /** Von hier aus läuft die nächste Drehung des Spielers weiter. */
+  let carried = 0;
 
-  const button = onTurn ? createButton(onTurn) : undefined;
+  const button = actions ? createButton(actions) : undefined;
   if (button) {
     surface.append(button);
   }
@@ -89,30 +127,87 @@ export function createCubeBoard(app: App, onTurn?: (turn: Turn) => void): CubeBo
     return hasCubeUpgrade(app.cube, 'hint') ? solvingTurn(app.cube) : undefined;
   }
 
-  /** Ein Klick ohne Ziehen dreht die Ebene, die angezeigt wird, sonst die waagerechte. */
-  function clickedTurn({ axis, cell }: CubeHit): Turn {
-    const next = hint();
-    if (next && cell[next.axis] >= next.from && cell[next.axis] <= next.to) {
-      return next;
-    }
-    const turnAxis: Axis = axis === 1 ? 0 : 1;
-    return turnAround(size, turnAxis, cell[turnAxis], 1);
-  }
-
-  /** Beim Ziehen folgt die Ebene der Richtung des Zeigers. */
-  function draggedTurn({ axis, side, cell }: CubeHit, x: number, y: number): Turn {
+  /** Legt fest, welche Ebene sich bewegt: die Richtung, die dem Wisch am nächsten kommt. */
+  function startDrag({ hit: { axis, side } }: Grip, x: number, y: number): Grip['drag'] {
     const candidates = ([secondAxis(axis), thirdAxis(axis)] as const).map((along) => {
       const [dx, dy] = axisOnScreen(along, yaw);
-      return { along, match: (x * dx + y * dy) / Math.hypot(dx, dy) };
+      return { along, match: Math.abs(x * dx + y * dy) / Math.hypot(dx, dy) };
     });
     const [first, second] = candidates as [(typeof candidates)[0], (typeof candidates)[0]];
-    const { along, match } = Math.abs(first.match) > Math.abs(second.match) ? first : second;
+    const { along } = first.match > second.match ? first : second;
     const turnAxis = (3 - axis - along) as Axis;
-    const forward = (secondAxis(turnAxis) === axis ? 1 : -1) * side;
-    return turnAround(size, turnAxis, cell[turnAxis], forward * match > 0 ? 1 : 3);
+    return { along, turnAxis, forward: (secondAxis(turnAxis) === axis ? 1 : -1) * side, amount: 0 };
   }
 
-  function createButton(turn: (turn: Turn) => void): HTMLButtonElement {
+  /** Wie weit die Ebene dem Zeiger gefolgt ist. Eine Bewegung über zwei Drittel der Seite dreht sie ganz. */
+  function dragAmount(along: Axis, x: number, y: number): number {
+    const [dx, dy] = axisOnScreen(along, yaw);
+    const amount = (x * dx + y * dy) / (dx * dx + dy * dy) / (edgeLength(size) * 0.66);
+    return Math.max(-1, Math.min(1, amount));
+  }
+
+  /** Der Zug zur festgehaltenen Ebene und wie weit er gerade ist. */
+  function heldTurn({ hit, drag }: Grip): { turn: Turn; progress: number } | undefined {
+    if (!drag) {
+      return undefined;
+    }
+    const quarters = drag.forward * drag.amount > 0 ? 1 : 3;
+    const layer = hit.cell[drag.turnAxis];
+    const next = hint();
+    // Auf der angezeigten Ebene genau diese nehmen, bei großen Würfeln träfe man sonst knapp daneben.
+    const turn =
+      next?.axis === drag.turnAxis && layer >= next.from && layer <= next.to
+        ? { ...next, quarters: quarters as Turn['quarters'] }
+        : turnAround(size, drag.turnAxis, layer, quarters);
+    const jammed = turnCooldownLeft(app.cube, app.now()) > 0;
+    const amount = Math.abs(drag.amount);
+    return { turn, progress: jammed ? Math.min(jammedAmount, amount) : amount };
+  }
+
+  function springBack({ turn, amount, at }: NonNullable<typeof released>, now: number) {
+    const progress = amount * (1 - (now - at) / 180);
+    if (progress <= 0) {
+      released = undefined;
+      return undefined;
+    }
+    return { turn, progress };
+  }
+
+  function send({ onTurn, onTap }: CubeActions, turn: Turn | undefined): void {
+    if (turn) {
+      onTurn(turn);
+    } else {
+      onTap();
+    }
+  }
+
+  /** Dreht sofort oder merkt sich die Eingabe, solange der Würfel klemmt. */
+  function request(to: CubeActions, turn: Turn | undefined): void {
+    if (turnCooldownLeft(app.cube, app.now()) > 0) {
+      waiting = { turn };
+    } else {
+      waiting = undefined;
+      send(to, turn);
+    }
+  }
+
+  function letGo(to: CubeActions, held: Grip): void {
+    const { drag, since } = held;
+    const turning = heldTurn(held);
+    grip = undefined;
+    stepStart = app.now();
+    if (!drag || !turning) {
+      request(to, undefined);
+      return;
+    }
+    released = { turn: turning.turn, amount: turning.progress, at: app.now() };
+    if (Math.abs(drag.amount) > turnThreshold || app.now() - since < swipeMs) {
+      carried = turnCooldownLeft(app.cube, app.now()) > 0 ? 0 : turning.progress;
+      request(to, turning.turn);
+    }
+  }
+
+  function createButton(to: CubeActions): HTMLButtonElement {
     const element = el('button', { type: 'button', className: 'cube' });
     element.setAttribute('aria-label', app.texts.turnCube);
     const position = (event: PointerEvent): [number, number] => {
@@ -121,45 +216,42 @@ export function createCubeBoard(app: App, onTurn?: (turn: Turn) => void): CubeBo
     };
     element.addEventListener('pointerdown', (event) => {
       const [x, y] = position(event);
-      const hit = event.button === 0 ? hitCube(size, yaw, x, y) : undefined;
+      const hit = event.button === 0 && !grip ? hitCube(size, yaw, x, y) : undefined;
       if (hit) {
         element.setPointerCapture(event.pointerId);
-        grip = { x, y, hit };
+        grip = { x, y, hit, since: app.now() };
       }
     });
     element.addEventListener('pointermove', (event) => {
       const [x, y] = position(event);
-      if (grip) {
-        const dx = x - grip.x;
-        const dy = y - grip.y;
-        if (Math.hypot(dx, dy) > dragDistance) {
-          const { hit } = grip;
-          grip = undefined;
-          turn(draggedTurn(hit, dx, dy));
-        }
-      } else if (event.pointerType === 'mouse' && event.buttons === 0) {
-        const hit = hitCube(size, yaw, x, y);
-        hover = hit && clickedTurn(hit);
-        element.style.cursor = hit ? 'grab' : 'default';
+      if (!grip) {
+        element.classList.toggle('grabbable', hitCube(size, yaw, x, y) !== undefined);
+        return;
+      }
+      const dx = x - grip.x;
+      const dy = y - grip.y;
+      if (!grip.drag && Math.hypot(dx, dy) * scale > dragDistance) {
+        grip.drag = startDrag(grip, dx, dy);
+        waiting = undefined;
+        steps.forEach(finish);
+        steps = [];
+      }
+      if (grip.drag) {
+        grip.drag.amount = dragAmount(grip.drag.along, dx, dy);
       }
     });
     element.addEventListener('pointerup', () => {
       if (grip) {
-        const { hit } = grip;
-        grip = undefined;
-        turn(clickedTurn(hit));
+        letGo(to, grip);
       }
     });
     element.addEventListener('pointercancel', () => {
       grip = undefined;
     });
-    element.addEventListener('pointerleave', () => {
-      hover = undefined;
-    });
     element.addEventListener('click', (event) => {
-      // Enter, Leertaste und Vorlesehilfen kommen ohne Zeiger.
+      // Enter, Leertaste und Vorlesehilfen kommen ohne Zeiger. Sie folgen dem Lösungsweg, wenn es ihn gibt.
       if (event.detail === 0) {
-        turn(hint() ?? turnAround(size, 1, size - 1, 1));
+        request(to, hint());
       }
     });
     return element;
@@ -218,7 +310,12 @@ export function createCubeBoard(app: App, onTurn?: (turn: Turn) => void): CubeBo
         }
         const interval = auto ? (autoTurnMs(app.cube) ?? 1000) * 0.7 : turnCooldownMs(app.cube);
         const slowest = hasCubeUpgrade(app.cube, 'oil') ? 420 : 950;
-        add({ turn, ms: Math.min(interval, slowest) * quick, label: { reward, kind: auto ? 'auto' : 'click', special } });
+        const from = auto ? 0 : carried;
+        if (!auto) {
+          carried = 0;
+          released = undefined;
+        }
+        add({ turn, from, ms: Math.min(interval, slowest) * (1 - from * 0.7) * quick, label: { reward, kind: auto ? 'auto' : 'click', special } });
       } else if (event.kind === 'solver') {
         const ms = (cubeConfig.solverShowMs / Math.max(1, event.turns.length)) * quick;
         // Bei sehr langen Lösungswegen sieht man nur noch einen Wirbel.
@@ -236,9 +333,15 @@ export function createCubeBoard(app: App, onTurn?: (turn: Turn) => void): CubeBo
     if (cubeSize(app.cube) !== size) {
       size = cubeSize(app.cube);
       steps = [];
-      hover = undefined;
       grip = undefined;
+      released = undefined;
+      waiting = undefined;
       resize();
+    }
+    if (grip?.drag) {
+      // Solange der Spieler eine Ebene festhält, wartet alles andere.
+      stepStart = now;
+      return heldTurn(grip);
     }
     if (now - stepStart > maxBacklogMs || steps.reduce((sum, { ms }) => sum + ms, 0) > maxBacklogMs) {
       steps = [];
@@ -253,9 +356,10 @@ export function createCubeBoard(app: App, onTurn?: (turn: Turn) => void): CubeBo
     }
     if (!current) {
       shown = app.cube.stickers;
-      return undefined;
+      return released && springBack(released, now);
     }
-    return current.turn && { turn: current.turn, progress: ease((now - stepStart) / current.ms) };
+    const start = current.from ?? 0;
+    return current.turn && { turn: current.turn, progress: start + (1 - start) * ease((now - stepStart) / current.ms) };
   }
 
   function ease(progress: number): number {
@@ -272,6 +376,11 @@ export function createCubeBoard(app: App, onTurn?: (turn: Turn) => void): CubeBo
 
   function draw(): void {
     const now = app.now();
+    if (actions && waiting && !grip && turnCooldownLeft(app.cube, now) === 0) {
+      const { turn } = waiting;
+      waiting = undefined;
+      send(actions, turn);
+    }
     const turning = advance(now);
     labels = labels.filter(({ at }) => now - at < labelMs).slice(-4);
     if (reducedMotion.matches) {
@@ -289,8 +398,8 @@ export function createCubeBoard(app: App, onTurn?: (turn: Turn) => void): CubeBo
         state: app.cube,
         stickers: shown,
         turning,
-        hint: onTurn && steps.length === 0 ? hint() : undefined,
-        hover: grip ? undefined : hover,
+        hint: actions && steps.length === 0 ? hint() : undefined,
+        waiting: waiting?.turn,
         yaw: celebrating && !reducedMotion.matches ? yaw + (celebration / celebrationMs) * Math.PI * 4 : yaw,
         now,
         labels,
@@ -313,7 +422,6 @@ export function createCubeBoard(app: App, onTurn?: (turn: Turn) => void): CubeBo
     show,
     lookAround: () => {
       targetYaw += Math.PI / 2;
-      hover = undefined;
     },
     focus: () => button?.focus({ preventScroll: true }),
     dispose: () => {

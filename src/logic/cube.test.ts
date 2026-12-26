@@ -15,6 +15,7 @@ import {
   turnAround,
   turnCooldownMs,
   turnCube,
+  turnRandomly,
   type CubeState,
 } from './cube';
 import { isSolved } from './cubeStickers';
@@ -56,6 +57,23 @@ describe('Drehen', () => {
       state = turnCube(state, turn, now + index * 10_000).state;
       expect(state.stickers).toEqual(stickersAfter(3, state.openTurns));
     }
+  });
+
+  it('dreht bei einem Klick an wechselnden Stellen und nie gleich wieder zurück', () => {
+    let state = createCube();
+    const places = new Set<string>();
+    for (let index = 0; index < 80; index += 1) {
+      const undo = solvingTurn(state);
+      const result = turnRandomly(state, now + index * 10_000);
+      const [event] = result.events;
+      if (event?.kind !== 'turn') throw new Error('keine Drehung');
+      expect(event.turn).not.toEqual(undo);
+      places.add(`${event.turn.axis}/${event.turn.from}`);
+      state = result.state;
+    }
+    expect(places.size).toBe(9);
+    expect(state.turns).toBe(80);
+    expect(turnRandomly(state, state.readyAt - 1)).toEqual({ state, events: [] });
   });
 
   it('fasst Drehungen derselben Ebene zusammen', () => {

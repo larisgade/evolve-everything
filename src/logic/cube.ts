@@ -242,6 +242,20 @@ export function turnCube(state: CubeState, turn: Turn, now: number): CubeResult 
   return applyTurn(ready, turn, now, false, factor);
 }
 
+/** Drehung an einer zufälligen Stelle. Den letzten Zug macht sie nie gleich wieder rückgängig. */
+export function turnRandomly(state: CubeState, now: number): CubeResult {
+  const size = cubeSize(state);
+  const random = createRandom(state.seed);
+  const pick = (count: number): number => Math.floor(random() * count);
+  const undo = solvingTurn(state);
+  let turn: Turn;
+  do {
+    turn = turnAround(size, pick(3) as Axis, pick(size), pick(2) === 0 ? 1 : 3);
+  } while (undo?.axis === turn.axis && undo.from === turn.from);
+  const result = turnCube({ ...state, seed: state.seed + 1 }, turn, now);
+  return result.events.length > 0 ? result : { state, events: [] };
+}
+
 /** Mischt neu, ohne Geld. Für alle, die sich verdreht haben. */
 export function rescramble(state: CubeState, now: number): CubeResult {
   const next = scramble(state);
