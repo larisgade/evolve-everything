@@ -35,6 +35,7 @@ let { keyboard } = loaded;
 let canSave = true;
 let current: Screen | undefined;
 let currentId: ScreenId = 'menu';
+let settingsFrom: ScreenId = 'menu';
 
 const app: App = {
   get texts() {
@@ -67,6 +68,17 @@ const app: App = {
     container.replaceChildren(current.root);
     current.focus?.focus();
     current.onOpen?.();
+  },
+  get settingsFrom() {
+    return settingsFrom;
+  },
+  openSettings() {
+    settingsFrom = currentId;
+    app.show('settings');
+  },
+  saveNow() {
+    canSave = saveKeyboard(keyboard) && saveSettings(settings);
+    showToast(canSave ? app.texts.saved : app.texts.saveFailed);
   },
   changeSettings(change) {
     settings = { ...settings, ...change };

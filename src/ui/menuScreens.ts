@@ -28,7 +28,7 @@ export function menuScreen(app: App): Screen {
       start,
       button(texts.achievements, 'button', () => app.show('achievements'), 'trophy'),
       button(texts.statistics, 'button', () => app.show('statistics'), 'bars'),
-      button(texts.settings, 'button', () => app.show('settings'), 'gear'),
+      button(texts.settings, 'button', () => app.openSettings(), 'gear'),
       button(texts.quit, 'button', () => dialog.showModal(), 'exit'),
     ),
     el('p', { className: 'version' }, texts.prototype),

@@ -26,6 +26,12 @@ export interface App {
   /** Geldbetrag: Zehntel nur bei kleinen, krummen Beträgen. */
   formatMoney(value: number): string;
   show(screen: ScreenId): void;
+  /** Öffnet die Einstellungen und merkt sich, wohin es danach zurückgeht. */
+  openSettings(): void;
+  /** Bildschirm, von dem aus die Einstellungen geöffnet wurden. */
+  readonly settingsFrom: ScreenId;
+  /** Speichert sofort und meldet, ob es geklappt hat. */
+  saveNow(): void;
   changeSettings(change: Partial<Settings>): void;
   setKeyboard(state: KeyboardState): void;
   /** Löscht den Spielstand und beginnt von vorn. */

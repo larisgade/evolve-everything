@@ -5,9 +5,15 @@ import { confirmDialog } from './confirmDialog';
 import { button, el, page } from './dom';
 import { icon } from './icons';
 
+const backToMenu = (app: App): HTMLButtonElement =>
+  button(app.texts.back, 'button', () => app.show('menu'));
+
 /** Seite mit Überschrift, Inhalt im Rahmen und Zurück-Knopf. */
-function infoPage(app: App, title: string, ...content: HTMLElement[]): Screen {
-  const back = button(app.texts.back, 'button', () => app.show('menu'));
+function infoPage(
+  title: string,
+  back: HTMLButtonElement,
+  ...content: HTMLElement[]
+): Screen {
   return {
     root: page('pixels', 'info', el('h1', {}, title), el('div', { className: 'panel' }, ...content), back),
     focus: back,
@@ -32,7 +38,7 @@ export function achievementScreen(app: App): Screen {
       progress,
     );
   });
-  return infoPage(app, texts.achievements, el('ul', { className: 'achievements' }, ...items));
+  return infoPage(texts.achievements, backToMenu(app), el('ul', { className: 'achievements' }, ...items));
 }
 
 export function statisticsScreen(app: App): Screen {
@@ -50,7 +56,7 @@ export function statisticsScreen(app: App): Screen {
   for (const [name, value] of entries) {
     list.append(el('div', {}, el('dt', {}, name), el('dd', {}, value)));
   }
-  return infoPage(app, texts.statistics, list);
+  return infoPage(texts.statistics, backToMenu(app), list);
 }
 
 export function settingsScreen(app: App): Screen {
@@ -67,9 +73,16 @@ export function settingsScreen(app: App): Screen {
     document.getElementById('unlimited')?.focus();
   });
   const dialog = confirmDialog(app, texts.resetQuestion, texts.resetText, () => app.resetProgress());
+  const { settingsFrom } = app;
+  const inGame = settingsFrom !== 'menu';
   const screen = infoPage(
-    app,
     texts.settings,
+    button(
+      inGame ? texts.backToGame : texts.back,
+      inGame ? 'button accent' : 'button',
+      () => app.show(settingsFrom),
+    ),
+    ...(inGame ? [gameActions(app)] : []),
     stepper(app, texts.language, 'language', [
       ['de', 'Deutsch'],
       ['en', 'English'],
@@ -94,6 +107,18 @@ export function settingsScreen(app: App): Screen {
   );
   screen.root.append(dialog);
   return screen;
+}
+
+/** Nur aus dem Spiel heraus: speichern und zurück zur Lobby. */
+function gameActions(app: App): HTMLElement {
+  const { texts } = app;
+  return el(
+    'div',
+    { className: 'game-actions' },
+    button(texts.save, 'button', () => app.saveNow(), 'save'),
+    button(texts.lobby, 'button', () => app.show('menu'), 'exit'),
+    el('small', {}, texts.saveHint),
+  );
 }
 
 /** Auswahl mit Pfeilen links und rechts. */

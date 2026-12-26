@@ -5,6 +5,7 @@ const icons = {
     '<path d="M7 4h10v6a5 5 0 0 1-10 0z" fill="currentColor"/><path d="M7 6H3.5a4 4 0 0 0 4 5M17 6h3.5a4 4 0 0 1-4 5M12 15v4M8 20h8"/>',
   bars: '<path d="M5 20v-7M12 20V4M19 20V9" stroke-width="5"/>',
   gear: '<circle cx="12" cy="12" r="5.5" stroke-width="4"/><circle cx="12" cy="12" r="9" stroke-width="3.6" stroke-dasharray="3.6 3.47" stroke-linecap="butt"/>',
+  save: '<path d="M4 4h12l4 4v12H4z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/>',
   exit: '<path d="M11 4H5v16h6M10 12h10M16 7.5l4.5 4.5-4.5 4.5"/>',
   search: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/>',
   globe: '<circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/>',

@@ -463,6 +463,25 @@ form {
   padding: 0.85rem 0;
 }
 
+.game-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem 0.75rem;
+  margin-bottom: 0.5rem;
+  padding: 1rem 0 1.1rem;
+  border-bottom: 2px solid var(--line);
+}
+
+.game-actions .button {
+  min-width: 0;
+}
+
+.game-actions small {
+  grid-column: 1 / -1;
+  text-align: center;
+  color: var(--muted);
+}
+
 .setting small {
   display: block;
   margin-top: 0.25rem;
@@ -645,6 +664,28 @@ dialog > .icon {
   gap: 0.6rem;
   font-size: 1.75rem;
   font-variant-numeric: tabular-nums;
+}
+
+.icon-button {
+  display: grid;
+  margin-left: 0.75rem;
+  padding: 0.45rem;
+  font-size: 1.1rem;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+}
+
+.icon-button:hover {
+  color: var(--accent);
+  border-color: var(--line-strong);
+}
+
+.icon-button span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 
 .stage {
@@ -1091,6 +1132,10 @@ kbd.done {
 }
 
 @media (max-width: 30rem) {
+  .game-actions {
+    grid-template-columns: 1fr;
+  }
+
   .stepper {
     width: 10.5rem;
   }

@@ -89,6 +89,7 @@ Ein Prototyp zum Testen, keine fertige Veröffentlichung.
 | 2026-12-26 | Tastatur als ein Stück mit Kabel, Skilltree mit rund 42 Upgrades, alter Spielstand beginnt neu | Vorgabe des Nutzers |
 | 2026-12-26 | Start mit 1 Geld pro Klick, Kabel muss einmal eingesteckt werden | Vorgabe des Nutzers |
 | 2026-12-26 | Die ersten 15 Upgrades der Tastatur sind günstiger | Der Anfang dauerte dem Nutzer zu lang |
+| 2026-12-26 | Einstellungen lassen sich im Spiel öffnen, dort speichern und zur Lobby (Hauptmenü) zurück | Vorgabe des Nutzers |
 
 ## Ideenliste
 

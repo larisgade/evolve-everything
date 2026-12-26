@@ -2,13 +2,15 @@ import type { App } from './app';
 import { button, el } from './dom';
 import { pixelImage } from './pixelArt';
 
-/** Kopfzeile im Spiel: zurück und Geldzähler. */
+/** Kopfzeile im Spiel: zurück, Geldzähler und Einstellungen. */
 export function gameHeader(app: App, title: string, onBack: () => void) {
   const { texts, settings } = app;
   const money = el('strong', {});
   if (settings.unlimitedMoney) {
     money.setAttribute('aria-label', texts.unlimited);
   }
+  const openSettings = button(texts.settings, 'icon-button', () => app.openSettings(), 'gear');
+  openSettings.title = texts.settings;
   const root = el(
     'header',
     {},
@@ -19,6 +21,7 @@ export function gameHeader(app: App, title: string, onBack: () => void) {
       pixelImage('coin'),
       el('span', { className: 'visually-hidden' }, `${texts.money}: `),
       money,
+      openSettings,
     ),
   );
   return {
