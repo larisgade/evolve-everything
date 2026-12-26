@@ -13,7 +13,7 @@ entschieden, also nicht als gegeben behandeln.
 
 ## Rahmen
 
-- **Plattform:** offen
+- **Plattform:** Webseite, erstmal auf GitHub Pages
 - **2D oder 3D:** offen
 - **Grafikstil:** offen
 - **Einzelspieler oder Mehrspieler:** offen
@@ -22,7 +22,9 @@ entschieden, also nicht als gegeben behandeln.
 
 ## Technik
 
-- **Engine und Programmiersprache:** offen
+- **Programmiersprache und Werkzeuge:** TypeScript, Vite, Vitest
+- **Veröffentlichung:** automatisch über GitHub Actions auf GitHub Pages
+- **Spielbibliothek (zum Beispiel Phaser):** offen, hängt von der Spielidee ab
 
 ## Erste spielbare Version
 
@@ -33,6 +35,8 @@ entschieden, also nicht als gegeben behandeln.
 
 | Datum | Entscheidung | Grund |
 | --- | --- | --- |
+| 2026-12-26 | Das Spiel wird erstmal eine Webseite auf GitHub Pages. | Vorgabe des Nutzers |
+| 2026-12-26 | TypeScript mit Vite und Vitest | Fehler fallen schon vor dem Start auf |
 
 ## Ideenliste
 
