@@ -5,8 +5,8 @@ Diese Datei gilt für jede Claude-Sitzung in diesem Repository. Was das Spiel is
 
 ## Stand
 
-Das Projektgerüst steht, die Webseite zeigt nur einen Platzhalter. Die Spielidee ist noch offen.
-Baue keine Spielinhalte, solange im Konzept unter „Spielidee“ noch „offen“ steht.
+Die erste Testversion ist spielbar: Hauptmenü, Objektauswahl, die Tastatur im Pixelstil mit Geld und
+Skilltree, Errungenschaften, Einstellungen. Was im Konzept „offen“ ist, ist nicht entschieden.
 
 ## Wer entscheidet was
 
@@ -39,6 +39,8 @@ Baue keine Spielinhalte, solange im Konzept unter „Spielidee“ noch „offen�
 - TypeScript, gebaut mit Vite, getestet mit Vitest.
 - Spiellogik liegt in `src/logic/` und greift nicht auf Browser-Funktionen zu.
   Tests liegen als `*.test.ts` neben der Datei, die sie prüfen.
+- Balancing-Werte liegen in `src/data/`, Bildschirme und Zeichnen in `src/ui/`, alle Texte für
+  Spieler auf Deutsch und Englisch in `src/ui/texts.ts`.
 - Die Seite liegt unter einem Unterpfad (`/evolve-everything/`). Binde Dateien deshalb über
   `import` ein, nicht über Pfade, die mit `/` beginnen.
 - Jeder Push nach `main` geht sofort online (`.github/workflows/pages.yml`).
