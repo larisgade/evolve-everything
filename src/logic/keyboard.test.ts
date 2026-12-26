@@ -255,13 +255,19 @@ describe('Skilltree', () => {
     expect(new Set(open.map(({ branch }) => branch)).size).toBeGreaterThanOrEqual(5);
   });
 
-  it('macht das erste Upgrade nach fünf Klicks bezahlbar', () => {
+  it('macht das erste Upgrade nach vier Klicks bezahlbar', () => {
     let state = createKeyboard();
-    for (let index = 0; index < 5; index += 1) {
+    for (let index = 0; index < 4; index += 1) {
       state = pressKey(state, 'E', now + index * 5000).state;
     }
-    expect(state.money).toBe(5);
+    expect(state.money).toBe(4);
     expect(upgradeStatus(state, 'moreMoney')).toBe('available');
+  });
+
+  it('schaltet am Anfang zügig frei', () => {
+    const purchases = simulatePlay(1000, 600);
+    expect(purchases[4]?.at).toBeLessThan(150);
+    expect(purchases.length).toBeGreaterThanOrEqual(12);
   });
 
   it('dauert mit einem Klick pro Sekunde ungefähr zwei Stunden', () => {

@@ -58,7 +58,8 @@ Ein Prototyp zum Testen, keine fertige Veröffentlichung.
   Tastatur liegen: neben E das R, daneben T, darüber 4 und 5.
 - Das Kabel liegt am Anfang lose da. Der Spieler zieht den Stecker einmal in den Anschluss, erst dann
   bringen die Tasten Geld.
-- Ein Klick bringt am Anfang 1 Geld, das erste Upgrade kostet 5. Jede Taste hat ihre eigene Abklingzeit, anfangs 5 Sekunden.
+- Ein Klick bringt am Anfang 1 Geld, das erste Upgrade kostet 4. Jede Taste hat ihre eigene Abklingzeit,
+  anfangs 5 Sekunden.
 - Der Skilltree hat 42 Upgrades: „Mehr Geld“ und sieben Zweige (Tasten, Verbindung, Gehäuse, Schalter,
   Tempo, Licht, Technik). Zweige lassen sich parallel ausbauen, manche Upgrades brauchen mehrere andere.
 - Viele Upgrades verändern Aussehen, Animation oder Spielmechanik. Mit „Kabellose Tastatur“
@@ -87,6 +88,7 @@ Ein Prototyp zum Testen, keine fertige Veröffentlichung.
 | 2026-12-26 | Gestaltung nach dem UI-Konzept, Auswahl des Grafikstils, Testschalter für Geld | Vorgabe des Nutzers |
 | 2026-12-26 | Tastatur als ein Stück mit Kabel, Skilltree mit rund 42 Upgrades, alter Spielstand beginnt neu | Vorgabe des Nutzers |
 | 2026-12-26 | Start mit 1 Geld pro Klick, Kabel muss einmal eingesteckt werden | Vorgabe des Nutzers |
+| 2026-12-26 | Die ersten 15 Upgrades der Tastatur sind günstiger | Der Anfang dauerte dem Nutzer zu lang |
 
 ## Ideenliste
 
