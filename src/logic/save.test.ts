@@ -35,8 +35,14 @@ describe('Spielstand', () => {
 
 describe('Einstellungen', () => {
   it('überstehen Speichern und Laden', () => {
-    const settings = { language: 'en', theme: 'dark' } as const;
+    const settings = { language: 'en', theme: 'dark', unlimitedMoney: true } as const;
     expect(parseSettings(serializeSettings(settings))).toEqual(settings);
+  });
+
+  it('aus der ersten Version bleiben gültig', () => {
+    expect(parseSettings('{"version":1,"language":"en","theme":"dark"}')).toEqual({
+      language: 'en', theme: 'dark', unlimitedMoney: false,
+    });
   });
 
   it('fallen bei ungültigen Daten auf Deutsch und hell zurück', () => {

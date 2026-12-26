@@ -1,116 +1,67 @@
-import { findObject } from '../logic/objects';
-import type { Settings } from '../logic/save';
 import type { App, Screen } from './app';
-import { button, el } from './dom';
+import { button, el, page } from './dom';
+import { icon } from './icons';
 import { createLogo } from './logo';
 
 export function menuScreen(app: App): Screen {
-  const { texts } = app;
-  const start = button(texts.start, 'menu-item', () => app.show('objects'));
-  const root = el(
-    'div',
-    { className: 'page menu' },
+  const { texts, settings } = app;
+  const start = button(texts.start, 'button primary start', () => app.show('objects'), 'play');
+  const dialog = quitDialog(app);
+  const language = button(
+    settings.language.toUpperCase(),
+    'language',
+    () => app.changeSettings({ language: settings.language === 'de' ? 'en' : 'de' }),
+    'globe',
+  );
+  language.setAttribute('aria-label', `${texts.language}: ${settings.language === 'de' ? 'Deutsch' : 'English'}`);
+  const root = page(
+    'menu',
+    'menu',
     el('h1', {}, createLogo()),
     el(
       'nav',
       {},
       start,
-      button(texts.settings, 'menu-item', () => app.show('settings')),
-      button(texts.quit, 'menu-item', () => {
+      button(texts.achievements, 'button', () => app.show('achievements'), 'trophy'),
+      button(texts.statistics, 'button', () => app.show('statistics'), 'bars'),
+      button(texts.settings, 'button', () => app.show('settings'), 'gear'),
+      button(texts.quit, 'button', () => dialog.showModal(), 'exit'),
+    ),
+    el('p', { className: 'version' }, texts.prototype),
+  );
+  root.append(language, dialog);
+  return { root, focus: start };
+}
+
+function quitDialog(app: App): HTMLDialogElement {
+  const { texts } = app;
+  const dialog = el(
+    'dialog',
+    {},
+    icon('warning'),
+    el('h2', { id: 'quit-question' }, texts.quitQuestion),
+    el('p', {}, texts.quitText),
+    el(
+      'div',
+      { className: 'dialog-buttons' },
+      button(texts.yes, 'button primary', () => {
         // Browser schließen nur Fenster, die ein Skript geöffnet hat. Sonst bleibt der Abschied stehen.
         app.show('goodbye');
         window.close();
       }),
+      button(texts.no, 'button', () => dialog.close()),
     ),
-    el('p', { className: 'version' }, texts.prototype),
   );
-  return { root, focus: start };
-}
-
-export function objectScreen(app: App): Screen {
-  const { texts } = app;
-  const input = el('input', {
-    id: 'object',
-    type: 'text',
-    autocomplete: 'off',
-    spellcheck: false,
-    enterKeyHint: 'go',
-    maxLength: 40,
-  });
-  const message = el('p', { className: 'message', id: 'object-message', role: 'alert' });
-  const form = el(
-    'form',
-    {},
-    el('h1', {}, el('label', { htmlFor: 'object' }, texts.objectQuestion)),
-    input,
-    message,
-  );
-  input.setAttribute('aria-describedby', message.id);
-  form.addEventListener('submit', (event) => {
-    event.preventDefault();
-    const name = input.value.trim();
-    const object = findObject(name);
-    if (object) {
-      app.show(object);
-    } else {
-      message.textContent = name ? texts.objectUnknown(name) : texts.objectMissing;
-    }
-  });
-  input.addEventListener('input', () => {
-    message.textContent = '';
-  });
-  return { root: el('div', { className: 'page' }, backButton(app), form), focus: input };
-}
-
-export function settingsScreen(app: App): Screen {
-  const { texts, settings } = app;
-  const root = el(
-    'div',
-    { className: 'page' },
-    backButton(app),
-    el('h1', {}, texts.settings),
-    choice(app, texts.language, 'language', settings.language, [
-      ['de', 'Deutsch'],
-      ['en', 'English'],
-    ]),
-    choice(app, texts.theme, 'theme', settings.theme, [
-      ['light', texts.light],
-      ['dark', texts.dark],
-    ]),
-  );
-  return { root };
-}
-
-function choice<K extends keyof Settings>(
-  app: App,
-  title: string,
-  name: K,
-  selected: Settings[K],
-  options: [Settings[K], string][],
-): HTMLElement {
-  const group = el('fieldset', { className: 'choice' }, el('legend', {}, title));
-  for (const [value, label] of options) {
-    const input = el('input', { type: 'radio', name, value, checked: value === selected });
-    input.addEventListener('change', () => {
-      app.changeSettings({ [name]: value });
-      // Die Seite wurde in der neuen Sprache neu aufgebaut, der Fokus soll bleiben.
-      document.querySelector<HTMLInputElement>(`input[name="${name}"]:checked`)?.focus();
-    });
-    group.append(el('label', {}, input, el('span', {}, label)));
-  }
-  return group;
+  dialog.setAttribute('aria-labelledby', 'quit-question');
+  return dialog;
 }
 
 export function goodbyeScreen(app: App): Screen {
   const { texts } = app;
-  const back = button(texts.backToMenu, 'action', () => app.show('menu'));
+  const back = button(texts.backToMenu, 'button primary', () => app.show('menu'));
   const text = app.canSave ? texts.goodbyeText : texts.goodbyeTextUnsaved;
   return {
-    root: el('div', { className: 'page' }, el('h1', {}, texts.goodbye), el('p', {}, text), back),
+    root: page('menu', '', el('h1', {}, texts.goodbye), el('p', {}, text), back),
     focus: back,
   };
-}
-
-export function backButton(app: App): HTMLButtonElement {
-  return button(app.texts.menu, 'back', () => app.show('menu'));
 }

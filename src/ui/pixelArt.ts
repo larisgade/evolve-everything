@@ -4,12 +4,6 @@ const colors: Record<string, string> = {
   d: '#c97a12',
   y: '#f6b92b',
   l: '#ffe48a',
-  k: '#16302f',
-  g: '#1f9c70',
-  m: '#3cc98a',
-  w: '#e9fff0',
-  s: '#7d8799',
-  t: '#b9c1cf',
 };
 
 const images = {
@@ -24,30 +18,6 @@ const images = {
     ' oyyyyydo ',
     ' ooyydddo ',
     '   oooo   ',
-  ],
-  key: [
-    ' kkkkkkkk ',
-    'kmmmmmmmmk',
-    'kmwmmmmmgk',
-    'kmmmmmmmgk',
-    'kmmmmmmmgk',
-    'kmmmmmmmgk',
-    'kmmmmmmmgk',
-    'kggggggggk',
-    'kkkkkkkkkk',
-    ' kkkkkkkk ',
-  ],
-  future: [
-    '  ssssss  ',
-    ' sttttttss',
-    ' st    tts',
-    '       tts',
-    '     ttts ',
-    '    tts   ',
-    '    ts    ',
-    '          ',
-    '    tt    ',
-    '    ss    ',
   ],
 };
 

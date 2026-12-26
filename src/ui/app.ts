@@ -2,7 +2,15 @@ import type { KeyboardState } from '../logic/keyboard';
 import type { Settings } from '../logic/save';
 import type { Texts } from './texts';
 
-export type ScreenId = 'menu' | 'objects' | 'settings' | 'goodbye' | 'keyboard';
+export type ScreenId =
+  | 'menu'
+  | 'objects'
+  | 'styles'
+  | 'keyboard'
+  | 'achievements'
+  | 'statistics'
+  | 'settings'
+  | 'goodbye';
 
 /** Was die einzelnen Bildschirme vom Rest des Spiels brauchen. */
 export interface App {

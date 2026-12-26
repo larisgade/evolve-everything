@@ -73,6 +73,15 @@ describe('buyUpgrade', () => {
     expect(cooldownLeft(both, 1, now + 2000)).toBe(cooldownMs);
   });
 
+  it('kauft mit unendlich Geld, ohne das echte Geld anzutasten', () => {
+    const state = { ...createKeyboard(), money: 3 };
+    const bought = buyUpgrade(state, 'secondKey', true);
+    expect(bought.money).toBe(3);
+    expect(keyCount(bought)).toBe(2);
+    expect(buyUpgrade(bought, 'secondKey', true)).toBe(bought);
+    expect(buyUpgrade(state, 'future', true)).toBe(state);
+  });
+
   it('verkauft keine geplanten Upgrades', () => {
     const state = rich();
     expect(upgradeStatus(state, 'future')).toBe('planned');

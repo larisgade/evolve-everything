@@ -69,7 +69,12 @@ export function nextCost(state: KeyboardState, id: UpgradeId): number | undefine
   return findUpgrade(id).costs[upgradeLevel(state, id)];
 }
 
-export function upgradeStatus(state: KeyboardState, id: UpgradeId): UpgradeStatus {
+/** Mit `unlimitedMoney` (Testschalter) ist nie etwas zu teuer. */
+export function upgradeStatus(
+  state: KeyboardState,
+  id: UpgradeId,
+  unlimitedMoney = false,
+): UpgradeStatus {
   const upgrade = findUpgrade(id);
   if (upgrade.costs.length === 0) {
     return 'planned';
@@ -81,18 +86,25 @@ export function upgradeStatus(state: KeyboardState, id: UpgradeId): UpgradeStatu
   if (upgrade.requires.some((required) => upgradeLevel(state, required) === 0)) {
     return 'locked';
   }
-  return state.money >= cost ? 'available' : 'tooExpensive';
+  return unlimitedMoney || state.money >= cost ? 'available' : 'tooExpensive';
 }
 
-/** Kauft die nächste Stufe. Geht das nicht, kommt derselbe Zustand zurück. */
-export function buyUpgrade(state: KeyboardState, id: UpgradeId): KeyboardState {
+/**
+ * Kauft die nächste Stufe. Geht das nicht, kommt derselbe Zustand zurück.
+ * Mit `unlimitedMoney` bleibt das echte Geld unangetastet.
+ */
+export function buyUpgrade(
+  state: KeyboardState,
+  id: UpgradeId,
+  unlimitedMoney = false,
+): KeyboardState {
   const cost = nextCost(state, id);
-  if (cost === undefined || upgradeStatus(state, id) !== 'available') {
+  if (cost === undefined || upgradeStatus(state, id, unlimitedMoney) !== 'available') {
     return state;
   }
   return {
     ...state,
-    money: state.money - cost,
+    money: unlimitedMoney ? state.money : state.money - cost,
     upgrades: { ...state.upgrades, [id]: upgradeLevel(state, id) + 1 },
   };
 }
@@ -106,16 +118,23 @@ export interface Achievement {
   done: boolean;
 }
 
+/** Gekaufte und insgesamt kaufbare Upgrade-Stufen. */
+export function upgradeProgress(state: KeyboardState): { bought: number; total: number } {
+  return {
+    bought: keyboardUpgrades.reduce((sum, { id }) => sum + upgradeLevel(state, id), 0),
+    total: keyboardUpgrades.reduce((sum, { costs }) => sum + costs.length, 0),
+  };
+}
+
 /** Errungenschaften ergeben sich aus dem Spielstand und werden deshalb nicht extra gespeichert. */
 export function achievements(state: KeyboardState): Achievement[] {
-  const levels = keyboardUpgrades.reduce((sum, { id }) => sum + upgradeLevel(state, id), 0);
-  const allLevels = keyboardUpgrades.reduce((sum, { costs }) => sum + costs.length, 0);
+  const { bought, total } = upgradeProgress(state);
   const entries: [AchievementId, number, number][] = [
     ['firstPress', state.presses, achievementGoals.firstPress],
     ['saver', state.totalEarned, achievementGoals.saver],
     ['secondKey', upgradeLevel(state, 'secondKey'), 1],
     ['diligent', state.presses, achievementGoals.diligent],
-    ['allUpgrades', levels, allLevels],
+    ['allUpgrades', bought, total],
   ];
   return entries.map(([id, value, goal]) => ({
     id,

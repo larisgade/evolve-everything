@@ -5,8 +5,8 @@ Diese Datei gilt für jede Claude-Sitzung in diesem Repository. Was das Spiel is
 
 ## Stand
 
-Die erste Testversion ist spielbar: Hauptmenü, Objektauswahl, die Tastatur im Pixelstil mit Geld und
-Skilltree, Errungenschaften, Einstellungen. Was im Konzept „offen“ ist, ist nicht entschieden.
+Die erste Testversion ist spielbar: Hauptmenü, Wahl von Objekt und Grafikstil, die Tastatur im
+Pixelstil mit Geld und Skilltree, Errungenschaften, Statistiken, Einstellungen. Was im Konzept „offen“ ist, ist nicht entschieden.
 
 ## Wer entscheidet was
 

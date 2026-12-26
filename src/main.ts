@@ -1,7 +1,9 @@
 import './style.css';
 import type { App, Screen, ScreenId } from './ui/app';
+import { objectScreen, styleScreen } from './ui/chooseScreens';
+import { achievementScreen, settingsScreen, statisticsScreen } from './ui/infoScreens';
 import { keyboardScreen } from './ui/keyboardScreen';
-import { goodbyeScreen, menuScreen, objectScreen, settingsScreen } from './ui/menuScreens';
+import { goodbyeScreen, menuScreen } from './ui/menuScreens';
 import { loadKeyboard, loadSettings, saveKeyboard, saveSettings } from './ui/storage';
 import { texts } from './ui/texts';
 
@@ -13,9 +15,12 @@ if (!container) {
 const screens: Record<ScreenId, (app: App) => Screen> = {
   menu: menuScreen,
   objects: objectScreen,
+  styles: styleScreen,
+  keyboard: keyboardScreen,
+  achievements: achievementScreen,
+  statistics: statisticsScreen,
   settings: settingsScreen,
   goodbye: goodbyeScreen,
-  keyboard: keyboardScreen,
 };
 
 const now = (): number => performance.timeOrigin + performance.now();

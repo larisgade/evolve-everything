@@ -10,7 +10,6 @@ import {
 } from '../logic/keyboard';
 import type { App, Screen } from './app';
 import { button, el } from './dom';
-import { backButton } from './menuScreens';
 import { pixelImage } from './pixelArt';
 import { drawKey, keyImageHeight, keyImageWidth } from './pixelKey';
 import { createSkillTree } from './skillTree';
@@ -27,23 +26,18 @@ interface KeyView {
 
 export function keyboardScreen(app: App): Screen {
   const { texts } = app;
+  const { unlimitedMoney } = app.settings;
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const keys: KeyView[] = [];
 
   const money = el('strong', {});
   const moneyLabel = el('span', { className: 'visually-hidden' }, `${texts.money}: `);
+  if (unlimitedMoney) {
+    money.setAttribute('aria-label', texts.unlimited);
+  }
   const perPress = el('p', { className: 'per-press' });
   const keyRow = el('div', { className: 'keys' });
   const toast = el('div', { className: 'toast', role: 'status' });
-  const achievementList = el('ul', { className: 'achievements' });
-  const dialog = el(
-    'dialog',
-    {},
-    el('h2', {}, texts.achievements),
-    achievementList,
-    button(texts.close, 'action', () => dialog.close()),
-  );
-  dialog.setAttribute('aria-label', texts.achievements);
   const tree = createSkillTree(app, buy);
 
   const root = el(
@@ -52,14 +46,12 @@ export function keyboardScreen(app: App): Screen {
     el(
       'header',
       {},
-      backButton(app),
+      button(texts.keyboard, 'back', () => app.show('menu'), 'back'),
       el('p', { className: 'money' }, pixelImage('coin'), moneyLabel, money),
-      button(texts.achievements, 'quiet', () => dialog.showModal()),
     ),
     el('section', { className: 'stage', ariaLabel: texts.keyboard }, keyRow, perPress),
     el('section', { className: 'skills' }, el('h2', {}, texts.skillTree), tree.root),
     toast,
-    dialog,
   );
 
   let toastTimer = 0;
@@ -92,7 +84,7 @@ export function keyboardScreen(app: App): Screen {
   }
 
   function buy(id: UpgradeId): void {
-    const next = buyUpgrade(app.keyboard, id);
+    const next = buyUpgrade(app.keyboard, id, unlimitedMoney);
     if (next !== app.keyboard) {
       apply(next);
     }
@@ -119,21 +111,9 @@ export function keyboardScreen(app: App): Screen {
       addKey(keys.length);
     }
     keyRow.dataset.count = String(keys.length);
-    money.textContent = app.formatNumber(state.money);
+    money.textContent = unlimitedMoney ? '∞' : app.formatNumber(state.money);
     perPress.textContent = texts.perPress(app.formatNumber(rewardPerPress(state)));
     tree.update(state);
-    achievementList.replaceChildren(
-      ...achievements(state).map(({ id, current, goal, done }) => {
-        const { name, goal: describe } = texts.achievementNames[id];
-        const progress = done ? '✓' : `${app.formatNumber(current)} / ${app.formatNumber(goal)}`;
-        return el(
-          'li',
-          { className: done ? 'done' : '' },
-          el('div', {}, el('strong', {}, name), el('span', {}, describe(app.formatNumber(goal)))),
-          el('span', { className: 'progress' }, progress),
-        );
-      }),
-    );
   }
 
   /** Zeichnet die Tasten. Alles ergibt sich aus der Uhrzeit, nicht aus der Zahl der Bilder. */

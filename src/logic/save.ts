@@ -8,9 +8,15 @@ export const settingsVersion = 1;
 export interface Settings {
   language: 'de' | 'en';
   theme: 'light' | 'dark';
+  /** Testschalter: Upgrades kosten nichts. */
+  unlimitedMoney: boolean;
 }
 
-export const defaultSettings: Settings = { language: 'de', theme: 'light' };
+export const defaultSettings: Settings = {
+  language: 'de',
+  theme: 'light',
+  unlimitedMoney: false,
+};
 
 type Json = Record<string, unknown>;
 
@@ -72,5 +78,6 @@ export function parseSettings(text: string): Settings {
   return {
     language: data?.language === 'en' ? 'en' : defaultSettings.language,
     theme: data?.theme === 'dark' ? 'dark' : defaultSettings.theme,
+    unlimitedMoney: data?.unlimitedMoney === true,
   };
 }

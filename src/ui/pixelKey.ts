@@ -19,42 +19,48 @@ export interface KeyFrame {
 
 interface Palette {
   outline: string;
-  sideDark: string;
-  side: string;
-  shade: string;
+  baseDark: string;
   base: string;
-  dish: string;
-  light: string;
+  front: string;
+  frontDark: string;
+  face: string;
+  faceLight: string;
+  edge: string;
   glint: string;
   legend: string;
   legendShadow: string;
 }
 
 const readyPalette: Palette = {
-  outline: '#0d2b2e',
-  sideDark: '#0f5048',
-  side: '#15705a',
-  shade: '#1f9c70',
-  base: '#2fb87c',
-  dish: '#43cf8e',
-  light: '#85ecae',
-  glint: '#dcffe2',
-  legend: '#f7fff5',
-  legendShadow: '#1b8a68',
+  outline: '#161b22',
+  baseDark: '#1f262e',
+  base: '#2a333d',
+  front: '#33404b',
+  frontDark: '#28323b',
+  face: '#465562',
+  faceLight: '#526371',
+  edge: '#6f8391',
+  glint: '#9db3c0',
+  legend: '#ffffff',
+  legendShadow: '#2f3b46',
 };
 
+/** Während der Abklingzeit: ausgeblichen, damit die gefüllte Farbe klar absticht. */
 const coolingPalette: Palette = {
-  outline: '#23262f',
-  sideDark: '#3a3f4c',
-  side: '#4b5160',
-  shade: '#6b7282',
-  base: '#828a9a',
-  dish: '#929aaa',
-  light: '#a9b1bf',
-  glint: '#c3cad5',
-  legend: '#d9dee6',
-  legendShadow: '#6b7282',
+  outline: '#8f95ad',
+  baseDark: '#a4aac0',
+  base: '#b0b6ca',
+  front: '#bcc1d3',
+  frontDark: '#aeb4c8',
+  face: '#cdd1e0',
+  faceLight: '#d6d9e6',
+  edge: '#e4e6f0',
+  glint: '#f3f4fa',
+  legend: '#ffffff',
+  legendShadow: '#a4aac0',
 };
+
+const accent = '#2f74ff';
 
 const letters: Record<string, readonly string[]> = {
   E: ['######', '######', '##    ', '##### ', '##### ', '##    ', '######', '######'],
@@ -76,9 +82,11 @@ const digits: Record<string, readonly string[]> = {
 };
 
 const capX = 8;
-const capTop = 11;
+const capTop = 10;
 const capWidth = 24;
-const capBottom = 36;
+const capHeight = 23;
+const baseTop = 26;
+const keyBottom = 39;
 const travel = 3;
 const downMs = 70;
 const holdMs = 110;
@@ -106,21 +114,21 @@ export function drawKey(context: CanvasRenderingContext2D, frame: KeyFrame): voi
   };
 
   context.clearRect(0, 0, keyImageWidth, keyImageHeight);
-  drawPlate(rect, cooling);
 
   if (cooling) {
     drawCap(rect, coolingPalette, frame.letter, depth);
     // Die Farbe läuft von unten nach oben zurück in die Taste.
-    const height = capBottom - capTop;
-    const filled = Math.floor((sincePress / cooldownMs) * height);
+    const filled = Math.floor((sincePress / cooldownMs) * (keyBottom - capTop));
     context.save();
     context.beginPath();
-    context.rect(0, capBottom - filled, keyImageWidth, filled);
+    context.rect(0, keyBottom - filled, keyImageWidth, filled);
     context.clip();
     drawCap(rect, readyPalette, frame.letter, depth);
     context.restore();
   } else {
     drawCap(rect, readyPalette, frame.letter, depth);
+    // Lämpchen im Sockel: leuchtet, sobald die Taste bereit ist
+    rect(accent, 17, keyBottom - 3, 6, 1);
     const glint = (sincePress - cooldownMs) / glintMs;
     if (glint < 1 && !reducedMotion) {
       drawGlint(rect, glint);
@@ -137,52 +145,41 @@ export function drawKey(context: CanvasRenderingContext2D, frame: KeyFrame): voi
 
 type DrawRect = (color: string, x: number, y: number, width: number, height: number) => void;
 
-function drawPlate(rect: DrawRect, cooling: boolean): void {
-  // Gehäuse, in dem die Taste sitzt
-  rect('#171a22', 5, 9, 30, 31);
-  rect('#171a22', 4, 10, 32, 29);
-  rect('#3b4150', 5, 10, 30, 28);
-  rect('#5a6275', 5, 10, 30, 1);
-  rect('#5a6275', 5, 10, 1, 27);
-  rect('#2a2f3b', 5, 37, 30, 1);
-  rect('#12141a', 7, 11, 26, 26);
-  // Lämpchen: leuchtet, sobald die Taste bereit ist
-  rect(cooling ? '#1d212a' : '#7dffb0', 30, 38, 3, 1);
-}
-
 function drawCap(rect: DrawRect, colors: Palette, letter: string, depth: number): void {
-  const top = capTop + depth;
-  const faceHeight = 20;
-  const faceBottom = top + faceHeight;
+  // Sockel: breiter als die Kappe und unbeweglich
+  const baseHeight = keyBottom - baseTop;
+  rect(colors.outline, capX, baseTop, capWidth, baseHeight);
+  rect(colors.outline, capX - 1, baseTop + 1, capWidth + 2, baseHeight - 2);
+  rect(colors.base, capX, baseTop + 2, capWidth, baseHeight - 4);
+  rect(colors.front, capX, baseTop + 2, 1, baseHeight - 5);
+  rect(colors.baseDark, capX, keyBottom - 2, capWidth, 1);
 
-  // Umriss mit abgeschnittenen Ecken
-  rect(colors.outline, capX + 1, top, capWidth - 2, capBottom - top);
-  rect(colors.outline, capX, top + 1, capWidth, capBottom - top - 2);
-  // Vorderseite: wird kürzer, wenn die Taste einsinkt
-  rect(colors.side, capX + 1, faceBottom, capWidth - 2, capBottom - faceBottom - 1);
-  rect(colors.sideDark, capX + 1, capBottom - 2, capWidth - 2, 1);
-  // Oberseite mit Kanten
-  rect(colors.base, capX + 1, top + 1, capWidth - 2, faceHeight - 1);
-  rect(colors.light, capX + 1, top + 1, capWidth - 2, 1);
-  rect(colors.light, capX + 1, top + 1, 1, faceHeight - 2);
-  rect(colors.shade, capX + capWidth - 2, top + 2, 1, faceHeight - 2);
-  rect(colors.shade, capX + 2, faceBottom - 1, capWidth - 3, 1);
-  // Mulde
-  rect(colors.shade, capX + 5, top + 3, capWidth - 10, 1);
-  rect(colors.shade, capX + 4, top + 4, 1, faceHeight - 8);
-  rect(colors.dish, capX + 5, top + 4, capWidth - 10, faceHeight - 8);
-  rect(colors.light, capX + 5, faceBottom - 4, capWidth - 10, 1);
-  rect(colors.light, capX + capWidth - 5, top + 4, 1, faceHeight - 8);
-  for (let x = 0; x < capWidth - 10; x += 2) {
-    rect(colors.base, capX + 5 + x, top + 4, 1, 1);
+  // Kappe: sinkt beim Drücken in den Sockel
+  const top = capTop + depth;
+  const faceHeight = 15;
+  const frontTop = top + 1 + faceHeight;
+  rect(colors.outline, capX + 1, top, capWidth - 2, capHeight);
+  rect(colors.outline, capX, top + 1, capWidth, capHeight - 1);
+  rect(colors.face, capX + 1, top + 1, capWidth - 2, faceHeight);
+  // Lichtkeil von rechts
+  for (let row = 0; row < faceHeight - 1; row += 1) {
+    const width = 3 + Math.floor(row / 2);
+    rect(colors.faceLight, capX + capWidth - 2 - width, top + 2 + row, width, 1);
   }
-  // Glanzpunkte
-  rect(colors.glint, capX + 2, top + 2, 3, 1);
-  rect(colors.glint, capX + 2, top + 3, 1, 2);
+  rect(colors.edge, capX + 2, top + 1, capWidth - 4, 1);
+  rect(colors.edge, capX + capWidth - 2, top + 2, 1, faceHeight - 2);
+  rect(colors.glint, capX + capWidth - 5, top + 1, 3, 1);
+  rect(colors.glint, capX + capWidth - 2, top + 2, 1, 3);
+  // Vorderseite, unten etwas breiter
+  rect(colors.outline, capX + 1, frontTop, capWidth - 2, 1);
+  rect(colors.front, capX + 1, frontTop + 1, capWidth - 2, 5);
+  rect(colors.frontDark, capX + 1, frontTop + 4, capWidth - 2, 2);
+  rect(colors.faceLight, capX + 2, frontTop + 1, 5, 1);
+  rect(colors.faceLight, capX + 2, frontTop + 2, 1, 1);
 
   const rows = letters[letter] ?? [];
-  drawRows(rect, rows, capX + 9, top + 7, colors.legendShadow);
-  drawRows(rect, rows, capX + 9, top + 6, colors.legend);
+  drawRows(rect, rows, capX + 9, top + 5, colors.legendShadow);
+  drawRows(rect, rows, capX + 9, top + 4, colors.legend);
 }
 
 function drawRows(rect: DrawRect, rows: readonly string[], x: number, y: number, color: string): void {
@@ -198,9 +195,9 @@ function drawRows(rect: DrawRect, rows: readonly string[], x: number, y: number,
 /** Heller Streifen, der über die Taste läuft, sobald sie wieder bereit ist. */
 function drawGlint(rect: DrawRect, progress: number): void {
   const start = Math.floor(progress * (capWidth + 20)) - 20;
-  for (let row = 0; row < 18; row += 1) {
+  for (let row = 0; row < 15; row += 1) {
     for (let step = 0; step < 3; step += 1) {
-      const x = start + (18 - row) + step;
+      const x = start + (15 - row) + step;
       if (x >= 0 && x < capWidth - 2) {
         rect(readyPalette.glint, capX + 1 + x, capTop + 1 + row, 1, 1);
       }
@@ -211,7 +208,7 @@ function drawGlint(rect: DrawRect, progress: number): void {
 /** Pixel, die beim Anschlag seitlich unter der Taste hervorspringen. */
 function drawBurst(rect: DrawRect, seed: number, progress: number): void {
   const random = createRandom(seed);
-  const burstColors = [readyPalette.light, readyPalette.base, '#ffd45e', '#f6b92b'];
+  const burstColors = [accent, '#8fb4ff', '#ffd45e', '#f6b92b'];
   const eased = 1 - (1 - progress) ** 2;
   for (let index = 0; index < 14; index += 1) {
     const side = index % 2 === 0 ? -1 : 1;
@@ -222,7 +219,7 @@ function drawBurst(rect: DrawRect, seed: number, progress: number): void {
     if (progress > life) {
       continue;
     }
-    const x = keyImageWidth / 2 + side * (capWidth / 2 + eased * distance) - 0.5;
+    const x = keyImageWidth / 2 + side * (capWidth / 2 + 1 + eased * distance) - 0.5;
     const y = startY - lift * Math.sin(progress * Math.PI) + progress * progress * 5;
     rect(burstColors[index % burstColors.length] ?? '', Math.round(x), Math.round(y), 1, 1);
   }
@@ -233,7 +230,8 @@ function drawReward(rect: DrawRect, reward: number, progress: number): void {
   const width = text.length * 4 - 1;
   const left = Math.round((keyImageWidth - width) / 2);
   const top = Math.round(6 - (1 - (1 - progress) ** 3) * 4);
-  rect('#5b3410', left - 1, top - 1, width + 2, 7);
+  rect('#161b22', left - 2, top - 1, width + 4, 7);
+  rect('#161b22', left - 1, top - 2, width + 2, 9);
   text.forEach((character, index) => {
     drawRows(rect, digits[character] ?? [], left + index * 4, top, '#ffd45e');
   });

@@ -22,8 +22,12 @@ universelles System zu sein.
 - **Plattform:** Webseite, erstmal auf GitHub Pages
 - **Grafikstile:** langfristig drei: Retro (hochwertige 2D-Grafik), Pixel (eigenständige Pixelgrafik)
   und 3D (frei drehbare Modelle). Zuerst wird nur Pixel entwickelt.
-- **Hauptmenü:** schlicht, weißer Hintergrund als Standard, eigene markante Schrift für das Logo,
-  keine großen Objekte
+- **Gestaltung:** richtet sich nach dem UI-Konzept des Nutzers: weiß und lavendel, dunkle und blaue
+  Knöpfe, runde Ecken, schräges Logo, dezente Streifen, Sterne und Pixel in den Ecken. Die Tasten sind
+  dunkle Pixelkappen mit weißer Schrift. Eigene Zeichnungen, keine übernommenen Grafiken.
+- **Hauptmenü:** Start, Errungenschaften, Statistiken, Einstellungen, Verlassen (mit Rückfrage), dazu
+  die Sprachwahl. Weißer Hintergrund als Standard, keine großen Objekte.
+- **Ablauf nach „Start“:** Objekt eingeben, Grafikstil wählen, spielen
 - **Objektauswahl:** nur die Frage und ein leeres Textfeld, ohne Beispiele und Vorschläge
 - **Einzelspieler oder Mehrspieler:** offen
 - **Sprachen im Spiel:** Deutsch und Englisch
@@ -40,9 +44,11 @@ universelles System zu sein.
 
 Ein Prototyp zum Testen, keine fertige Veröffentlichung.
 
-- **Gehört dazu:** Hauptmenü (Start, Einstellungen, Verlassen), Objektauswahl, die Tastatur im
+- **Gehört dazu:** Hauptmenü, Objektauswahl, Auswahl des Grafikstils, die Tastatur im
   Pixelstil von oben, Geld, Skilltree, einfache Errungenschaften, Deutsch und Englisch, heller und
   dunkler Modus, lokales Speichern
+- **Testschalter „Unendlich Geld“:** in den Einstellungen, macht alle Upgrades kostenlos. Muss vor einer
+  echten Veröffentlichung wieder raus.
 - **Gehört ausdrücklich nicht dazu:** andere Objekte, die Grafikstile Retro und 3D
 
 ### Tastatur
@@ -56,7 +62,7 @@ Ein Prototyp zum Testen, keine fertige Veröffentlichung.
 
 - Preise, Stufen und Geld pro Klick (`src/data/keyboard.ts`)
 - Die fünf Errungenschaften mit ihren Namen und Zielen
-- Beschriftung der Tasten mit E und V, die grüne Farbe und der Logo-Schriftzug
+- Beschriftung der Tasten mit E und V, der Logo-Schriftzug
 - Die Objektauswahl versteht auch „Keyboard“.
 
 ## Entscheidungen
@@ -66,9 +72,11 @@ Ein Prototyp zum Testen, keine fertige Veröffentlichung.
 | 2026-12-26 | Das Spiel wird erstmal eine Webseite auf GitHub Pages. | Vorgabe des Nutzers |
 | 2026-12-26 | TypeScript mit Vite und Vitest | Fehler fallen schon vor dem Start auf |
 | 2026-12-26 | Erste Testversion mit der Tastatur, nur im Pixelstil | Vorgabe des Nutzers |
+| 2026-12-26 | Gestaltung nach dem UI-Konzept, Auswahl des Grafikstils, Testschalter für Geld | Vorgabe des Nutzers |
 
 ## Ideenliste
 
 Ideen für später. Nichts davon wird ohne Zusage umgesetzt.
 
 - Spielstand in den Einstellungen zurücksetzen (Vorschlag von Claude)
+- Aus dem UI-Konzept, noch nicht gebaut: Ton mit Lautstärke, Level mit „Level Up“, Drehen im 3D-Stil
