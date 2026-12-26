@@ -53,16 +53,26 @@ Ein Prototyp zum Testen, keine fertige Veröffentlichung.
 
 ### Tastatur
 
-- Beginnt mit genau einer Taste. Ein Klick bringt Geld, danach ist sie 5 Sekunden gesperrt.
-- Upgrade „Mehr Geld“: Jeder Klick bringt mehr.
-- Upgrade „Zweite Taste“: eine weitere Taste mit eigener Abklingzeit.
-- „Weitere Fähigkeiten“ ist ein Platzhalter im Skilltree und noch nicht kaufbar.
+- Beginnt als eintastige Scherz-Tastatur: ein Gehäuse mit der Taste E und einem Kabel mit Stecker.
+- Wächst als ein zusammenhängendes Stück. Neue Tasten sitzen dort, wo sie auf einer echten deutschen
+  Tastatur liegen: neben E das R, daneben T, darüber 4 und 5.
+- Ein Klick bringt Geld. Jede Taste hat ihre eigene Abklingzeit, anfangs 5 Sekunden.
+- Der Skilltree hat 42 Upgrades: „Mehr Geld“ und sieben Zweige (Tasten, Verbindung, Gehäuse, Schalter,
+  Tempo, Licht, Technik). Zweige lassen sich parallel ausbauen, manche Upgrades brauchen mehrere andere.
+- Viele Upgrades verändern Aussehen, Animation oder Spielmechanik. Mit „Kabellose Tastatur“
+  verschwindet das Kabel.
+- Bis zum letzten Upgrade soll es ungefähr zwei Stunden dauern. Ein Test spielt das nach.
+- Liste, Preise und Voraussetzungen: `src/data/keyboard.ts`, Tasten: `src/data/keyboardLayout.ts`
 
 ### Vorschläge von Claude, noch nicht bestätigt
 
 - Preise, Stufen und Geld pro Klick (`src/data/keyboard.ts`)
+- Wirkungen, die die Vorgabe offen ließ: Multitouch drückt eine Nachbartaste mit, Makro drei weitere,
+  intelligente Tasten bringen nach 10 Sekunden Pause 50 % mehr, lernfähige bis zu 50 % mehr,
+  Kombinationen das 15-Fache eines Klicks
+- Die Automatik arbeitet nur, solange das Spiel offen ist.
 - Die fünf Errungenschaften mit ihren Namen und Zielen
-- Beschriftung der Tasten mit E und V, der Logo-Schriftzug
+- Der Logo-Schriftzug
 - Die Objektauswahl versteht auch „Keyboard“.
 
 ## Entscheidungen
@@ -73,10 +83,11 @@ Ein Prototyp zum Testen, keine fertige Veröffentlichung.
 | 2026-12-26 | TypeScript mit Vite und Vitest | Fehler fallen schon vor dem Start auf |
 | 2026-12-26 | Erste Testversion mit der Tastatur, nur im Pixelstil | Vorgabe des Nutzers |
 | 2026-12-26 | Gestaltung nach dem UI-Konzept, Auswahl des Grafikstils, Testschalter für Geld | Vorgabe des Nutzers |
+| 2026-12-26 | Tastatur als ein Stück mit Kabel, Skilltree mit rund 42 Upgrades, alter Spielstand beginnt neu | Vorgabe des Nutzers |
 
 ## Ideenliste
 
 Ideen für später. Nichts davon wird ohne Zusage umgesetzt.
 
-- Spielstand in den Einstellungen zurücksetzen (Vorschlag von Claude)
+- Tasten auch mit der eigenen, echten Tastatur drücken (Vorschlag von Claude)
 - Aus dem UI-Konzept, noch nicht gebaut: Ton mit Lautstärke, Level mit „Level Up“, Drehen im 3D-Stil

@@ -1,6 +1,7 @@
 import { achievements, upgradeProgress } from '../logic/keyboard';
 import type { Settings } from '../logic/save';
 import type { App, Screen } from './app';
+import { confirmDialog } from './confirmDialog';
 import { button, el, page } from './dom';
 import { icon } from './icons';
 
@@ -65,7 +66,8 @@ export function settingsScreen(app: App): Screen {
     app.changeSettings({ unlimitedMoney: unlimited.checked });
     document.getElementById('unlimited')?.focus();
   });
-  return infoPage(
+  const dialog = confirmDialog(app, texts.resetQuestion, texts.resetText, () => app.resetProgress());
+  const screen = infoPage(
     app,
     texts.settings,
     stepper(app, texts.language, 'language', [
@@ -88,7 +90,10 @@ export function settingsScreen(app: App): Screen {
       ),
       unlimited,
     ),
+    button(texts.reset, 'button reset', () => dialog.showModal()),
   );
+  screen.root.append(dialog);
+  return screen;
 }
 
 /** Auswahl mit Pfeilen links und rechts. */

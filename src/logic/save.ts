@@ -1,8 +1,11 @@
 import { keyboardConfig, keyboardUpgrades } from '../data/keyboard';
-import { createKeyboard, keyCount, type KeyboardState } from './keyboard';
+import { createKeyboard, ownedKeys, withNewCombo, type KeyboardState } from './keyboard';
 
-/** Bei jeder Änderung am Format erhöhen und alte Stände in `parseSave` umwandeln. */
-export const saveVersion = 1;
+/**
+ * Bei jeder Änderung am Format erhöhen und alte Stände in `parseSave` umwandeln.
+ * Ausnahme: Version 1 (Skilltree mit drei Upgrades) beginnt auf Wunsch des Nutzers neu.
+ */
+export const saveVersion = 2;
 export const settingsVersion = 1;
 
 export interface Settings {
@@ -37,8 +40,13 @@ function toCount(value: unknown): number {
   return typeof value === 'number' && Number.isSafeInteger(value) && value > 0 ? value : 0;
 }
 
+function toTime(value: unknown): number {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : 0;
+}
+
 export function serializeSave(keyboard: KeyboardState): string {
-  return JSON.stringify({ version: saveVersion, objects: { keyboard } });
+  const { autoAt: _, ...saved } = keyboard;
+  return JSON.stringify({ version: saveVersion, objects: { keyboard: saved } });
 }
 
 /** Liest einen Spielstand. `undefined` heißt: nicht lesbar oder aus einer unbekannten Version. */
@@ -48,7 +56,7 @@ export function parseSave(text: string, now: number): KeyboardState | undefined 
     return undefined;
   }
   const saved = data.objects.keyboard;
-  const state = createKeyboard();
+  const state = createKeyboard(toCount(saved.seed) || 1);
   state.money = toCount(saved.money);
   state.totalEarned = toCount(saved.totalEarned);
   state.presses = toCount(saved.presses);
@@ -59,13 +67,29 @@ export function parseSave(text: string, now: number): KeyboardState | undefined 
       state.upgrades[id] = level;
     }
   }
-  // Wurde die Uhr zurückgestellt, wartet eine Taste höchstens eine volle Abklingzeit.
-  const latest = now + keyboardConfig.cooldownMs;
-  const readyAt = Array.isArray(saved.readyAt) ? saved.readyAt : [];
-  state.readyAt = Array.from({ length: keyCount(state) }, (_, index) => {
-    const value: unknown = readyAt[index];
-    return typeof value === 'number' && Number.isFinite(value) ? Math.min(value, latest) : 0;
-  });
+  const keys = isObject(saved.keys) ? saved.keys : {};
+  const owned = ownedKeys(state).map(({ id }) => id);
+  for (const id of owned) {
+    const key = keys[id];
+    if (isObject(key)) {
+      // Wurde die Uhr zurückgestellt, wartet eine Taste höchstens eine volle Abklingzeit.
+      const readyAt = Math.min(toTime(key.readyAt), now + keyboardConfig.cooldownMs);
+      const pressedAt = Math.min(toTime(key.pressedAt), now);
+      state.keys[id] = { readyAt, pressedAt, presses: toCount(key.presses) };
+    }
+  }
+  const combo = isObject(saved.combo) ? saved.combo : {};
+  if (
+    state.upgrades.combos &&
+    Array.isArray(combo.keys) &&
+    combo.keys.length === keyboardConfig.combo.length &&
+    combo.keys.every((key: unknown) => typeof key === 'string' && owned.includes(key))
+  ) {
+    const progress = Math.min(toCount(combo.progress), combo.keys.length - 1);
+    state.combo = { keys: combo.keys as string[], progress };
+  } else if (state.upgrades.combos) {
+    return withNewCombo(state);
+  }
   return state;
 }
 

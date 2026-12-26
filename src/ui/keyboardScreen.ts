@@ -1,159 +1,114 @@
-import { keyboardConfig, type UpgradeId } from '../data/keyboard';
 import {
-  achievements,
-  buyUpgrade,
+  availableUpgrades,
   cooldownLeft,
-  keyCount,
+  cooldownMs,
+  hasUpgrade,
+  ownedKeys,
   pressKey,
   rewardPerPress,
-  type KeyboardState,
 } from '../logic/keyboard';
+import { keyboardConfig } from '../data/keyboard';
 import type { App, Screen } from './app';
 import { button, el } from './dom';
-import { pixelImage } from './pixelArt';
-import { drawKey, keyImageHeight, keyImageWidth } from './pixelKey';
-import { createSkillTree } from './skillTree';
-
-const keyLetters = ['E', 'V'];
-const toastMs = 3500;
-
-interface KeyView {
-  root: HTMLButtonElement;
-  context: CanvasRenderingContext2D;
-  status: HTMLElement;
-  reward: number;
-}
+import { createKeyboardBoard } from './keyboardBoard';
+import { celebrationMs } from './keyboardPainter';
+import { gameHeader } from './gameHeader';
 
 export function keyboardScreen(app: App): Screen {
   const { texts } = app;
   const { unlimitedMoney } = app.settings;
-  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const keys: KeyView[] = [];
+  const header = gameHeader(app, texts.keyboard, () => app.show('menu'));
+  const board = createKeyboardBoard(app, press);
+  const facts = el('p', { className: 'facts' });
+  const combo = el('p', { className: 'combo' });
+  const badge = el('span', { className: 'badge' });
+  const openTree = button(texts.skillTree, 'button accent', () => app.show('skilltree'), 'tree');
+  openTree.append(badge);
+  const banner = el('p', { className: 'celebration', role: 'status' });
 
-  const money = el('strong', {});
-  const moneyLabel = el('span', { className: 'visually-hidden' }, `${texts.money}: `);
-  if (unlimitedMoney) {
-    money.setAttribute('aria-label', texts.unlimited);
-  }
-  const perPress = el('p', { className: 'per-press' });
-  const keyRow = el('div', { className: 'keys' });
-  const toast = el('div', { className: 'toast', role: 'status' });
-  const tree = createSkillTree(app, buy);
-
-  const root = el(
-    'div',
-    { className: 'game' },
-    el(
-      'header',
-      {},
-      button(texts.keyboard, 'back', () => app.show('menu'), 'back'),
-      el('p', { className: 'money' }, pixelImage('coin'), moneyLabel, money),
-    ),
-    el('section', { className: 'stage', ariaLabel: texts.keyboard }, keyRow, perPress),
-    el('section', { className: 'skills' }, el('h2', {}, texts.skillTree), tree.root),
-    toast,
-  );
-
-  let toastTimer = 0;
-  function showToast(message: string): void {
-    toast.textContent = message;
-    toast.classList.add('visible');
-    clearTimeout(toastTimer);
-    toastTimer = window.setTimeout(() => toast.classList.remove('visible'), toastMs);
-  }
-
-  function apply(next: KeyboardState): void {
-    const before = achievements(app.keyboard);
-    app.setKeyboard(next);
-    const reached = achievements(next).filter(({ done }, index) => done && !before[index]?.done);
-    if (reached.length > 0) {
-      const names = reached.map(({ id }) => texts.achievementNames[id].name).join(', ');
-      showToast(`${texts.achievementDone}: ${names}`);
-    }
-    update();
-  }
-
-  function press(index: number): void {
-    const next = pressKey(app.keyboard, index, app.now());
-    const view = keys[index];
-    if (next === app.keyboard || !view) {
-      return;
-    }
-    view.reward = next.money - app.keyboard.money;
-    apply(next);
-  }
-
-  function buy(id: UpgradeId): void {
-    const next = buyUpgrade(app.keyboard, id, unlimitedMoney);
-    if (next !== app.keyboard) {
-      apply(next);
+  function press(key: string): void {
+    const { state, events } = pressKey(app.keyboard, key, app.now());
+    if (events.length > 0) {
+      app.setKeyboard(state);
+      board.show(events);
+      update();
     }
   }
 
-  function addKey(index: number): void {
-    const canvas = el('canvas', { width: keyImageWidth, height: keyImageHeight });
-    const context = canvas.getContext('2d');
-    if (!context) {
-      throw new Error('Canvas wird nicht unterstützt');
-    }
-    const status = el('span', { className: 'key-status' });
-    const keyRoot = el('button', { type: 'button', className: 'key' }, canvas, status);
-    keyRoot.setAttribute('aria-label', texts.key(index + 1));
-    keyRoot.addEventListener('click', () => press(index));
-    keyRow.append(keyRoot);
-    keys.push({ root: keyRoot, context, status, reward: rewardPerPress(app.keyboard) });
-  }
-
-  /** Bringt alles auf Stand, was sich nur durch Klicks und Käufe ändert. */
   function update(): void {
-    const state = app.keyboard;
-    while (keys.length < keyCount(state)) {
-      addKey(keys.length);
-    }
-    keyRow.dataset.count = String(keys.length);
-    money.textContent = unlimitedMoney ? '∞' : app.formatNumber(state.money);
-    perPress.textContent = texts.perPress(app.formatNumber(rewardPerPress(state)));
-    tree.update(state);
-  }
-
-  /** Zeichnet die Tasten. Alles ergibt sich aus der Uhrzeit, nicht aus der Zahl der Bilder. */
-  function draw(): void {
+    const { keyboard } = app;
     const now = app.now();
-    keys.forEach((view, index) => {
-      const readyAt = app.keyboard.readyAt[index] ?? 0;
-      const left = cooldownLeft(app.keyboard, index, now);
-      const pressedAt = readyAt - keyboardConfig.cooldownMs;
-      drawKey(view.context, {
-        letter: keyLetters[index % keyLetters.length] ?? '',
-        sincePress: readyAt === 0 ? Infinity : now - pressedAt,
-        cooldownMs: keyboardConfig.cooldownMs,
-        reward: view.reward,
-        seed: pressedAt,
-        reducedMotion: reducedMotion.matches,
-      });
-      const ready = left === 0;
-      const label = ready
-        ? texts.ready
-        : texts.secondsLeft(app.formatNumber(Math.ceil(left / 100) / 10, 1));
-      if (view.status.textContent !== label) {
-        view.status.textContent = label;
-        view.root.classList.toggle('ready', ready);
-        view.root.setAttribute('aria-disabled', String(!ready));
+    header.update();
+    const keys = ownedKeys(keyboard);
+    const ready = keys.filter(({ id }) => cooldownLeft(keyboard, id, now) === 0).length;
+    const items = [
+      texts.perPress(app.formatNumber(rewardPerPress(keyboard))),
+      texts.cooldown(app.formatNumber(cooldownMs(keyboard) / 1000, 1)),
+      texts.readyKeys(app.formatNumber(ready), app.formatNumber(keys.length)),
+    ];
+    if (facts.childElementCount !== items.length) {
+      facts.replaceChildren(...items.map((item) => el('span', {}, item)));
+    }
+    items.forEach((item, index) => {
+      const element = facts.children[index];
+      if (element && element.textContent !== item) {
+        element.textContent = item;
       }
     });
-    frame = requestAnimationFrame(draw);
+
+    combo.hidden = !hasUpgrade(keyboard, 'combos');
+    if (keyboard.combo) {
+      const { keys: comboKeys, progress } = keyboard.combo;
+      const signature = `${comboKeys.join()}/${progress}/${rewardPerPress(keyboard)}`;
+      if (combo.dataset.signature !== signature) {
+        combo.dataset.signature = signature;
+        const labels = new Map(keys.map(({ id, label }) => [id, label || id]));
+        combo.replaceChildren(
+          `${texts.combo}:`,
+          ...comboKeys.map((id, index) =>
+            el('kbd', { className: index < progress ? 'done' : '' }, labels.get(id) ?? id),
+          ),
+          el(
+            'strong',
+            {},
+            `+${app.formatNumber(rewardPerPress(keyboard) * keyboardConfig.combo.rewardFactor)}`,
+          ),
+        );
+      }
+    }
+
+    const available = availableUpgrades(keyboard, unlimitedMoney);
+    badge.textContent = String(available);
+    badge.hidden = available === 0;
+    badge.setAttribute('aria-label', texts.availableUpgrades(available));
+
+    const celebrating = now - app.celebrationAt < celebrationMs;
+    banner.classList.toggle('visible', celebrating);
+    if (celebrating) {
+      banner.textContent = texts.celebration;
+    }
   }
 
   update();
-  let frame = requestAnimationFrame(draw);
+  const timer = window.setInterval(update, 100);
+  const root = el(
+    'div',
+    { className: 'game' },
+    header.root,
+    el('section', { className: 'stage', ariaLabel: texts.keyboard }, board.root, banner),
+    el('footer', {}, facts, combo, openTree),
+  );
 
   return {
     root,
-    focus: keys[0]?.root,
+    onOpen: () => board.focusFirstKey(),
+    onAutomation: (events) => {
+      board.show(events);
+      update();
+    },
     dispose: () => {
-      cancelAnimationFrame(frame);
-      clearTimeout(toastTimer);
-      tree.dispose();
+      clearInterval(timer);
+      board.dispose();
     },
   };
 }

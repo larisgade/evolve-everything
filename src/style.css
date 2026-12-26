@@ -608,14 +608,19 @@ dialog > .icon {
 
 /* Spiel */
 
-.game {
-  min-height: 100dvh;
+.game,
+.skills {
+  height: 100dvh;
+  min-height: 34rem;
   display: grid;
-  grid-template: auto 1fr / minmax(0, 1fr) 27rem;
 }
 
-.game header {
-  grid-column: 1 / -1;
+.game {
+  grid-template-rows: auto 1fr auto;
+}
+
+.game header,
+.skills header {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -623,12 +628,14 @@ dialog > .icon {
   border-bottom: 2px solid var(--line);
 }
 
-.game header .back {
+.game header .back,
+.skills header .back {
   padding: 0.4rem 0;
   font-size: 1.25rem;
 }
 
-.game header .back:hover {
+.game header .back:hover,
+.skills header .back:hover {
   color: var(--accent);
 }
 
@@ -641,129 +648,195 @@ dialog > .icon {
 }
 
 .stage {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 1.25rem;
-  padding: 1.5rem;
+  position: relative;
+  min-width: 0;
+  min-height: 0;
   background: repeating-conic-gradient(var(--stage-check) 0 25%, var(--stage) 0 50%) center / 144px 144px;
 }
 
-.keys {
-  --pixel: 9px;
+.board {
+  position: absolute;
+  inset: 0;
   display: flex;
-  gap: 0.5rem;
+  overflow: auto;
 }
 
-.keys[data-count='2'] {
-  --pixel: 7px;
+.board-surface {
+  position: relative;
+  flex: none;
+  margin: auto;
+}
+
+.board canvas {
+  width: 100%;
+  height: 100%;
 }
 
 .key {
-  cursor: default;
+  position: absolute;
+  border-radius: 4px;
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
+  user-select: none;
 }
 
-.key.ready {
-  cursor: pointer;
+.key[aria-disabled='true'] {
+  cursor: default;
 }
 
 .key:focus-visible {
-  outline: 0;
+  outline-offset: 1px;
 }
 
-.key:focus-visible .key-status {
-  outline: 3px solid var(--accent);
-  outline-offset: 2px;
+.celebration {
+  position: absolute;
+  top: 8%;
+  left: 0;
+  right: 0;
+  font-size: clamp(1.8rem, 6vw, 4rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  text-align: center;
+  text-shadow: 0 3px 0 var(--background), 0 0 18px var(--background);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 400ms;
 }
 
-.key canvas {
-  width: calc(var(--pixel) * 40);
-  height: calc(var(--pixel) * 42);
+.celebration.visible {
+  opacity: 1;
 }
 
-.key-status {
-  display: block;
-  width: max-content;
-  min-width: 5.5rem;
-  margin: 0.25rem auto 0;
-  padding: 0.35rem 0.9rem;
-  font-weight: 650;
+.game footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+  padding: 0.9rem 1.5rem;
+  border-top: 2px solid var(--line);
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.5rem;
   font-variant-numeric: tabular-nums;
-  color: var(--muted);
-  background: var(--background);
-  border-radius: 10px;
 }
 
-.key.ready .key-status {
-  color: #ffffff;
+.facts span:first-child {
+  font-weight: 700;
+}
+
+.combo {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+kbd {
+  min-width: 2rem;
+  padding: 0.25rem 0.5rem;
+  font: inherit;
+  font-weight: 700;
+  text-align: center;
+  color: var(--on-tile);
+  background: var(--tile);
+  border-radius: 6px;
+}
+
+kbd.done {
   background: var(--accent);
 }
 
-.skills {
-  padding: 1.5rem;
-  border-left: 2px solid var(--line);
+.badge {
+  min-width: 1.5rem;
+  padding: 0.05rem 0.4rem;
+  color: #12151b;
+  background: #f6b92b;
+  border-radius: 6px;
 }
 
-.skills h2 {
-  font-size: 1.25rem;
-  font-weight: 750;
+/* Skilltree */
+
+.skills {
+  grid-template: auto 1fr / minmax(0, 1fr) 21rem;
+}
+
+.skills header {
+  grid-column: 1 / -1;
+}
+
+.tree-scroll {
+  overflow: auto;
+  display: flex;
+  background: var(--surface);
+}
+
+.tree-scroll:focus-visible {
+  outline-offset: -4px;
 }
 
 .tree {
   position: relative;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 1.5rem 1rem;
-  margin: 1rem 0 1.5rem;
+  flex: none;
+  margin: auto;
 }
 
-.tree-lines {
+.tree > svg {
   position: absolute;
   inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-}
-
-.tree-lines path {
   fill: none;
   stroke: var(--line-strong);
   stroke-width: 3;
 }
 
-.tree-lines path.active {
+.tree path.active {
   stroke: var(--accent);
 }
 
-.node {
-  justify-self: center;
-  display: grid;
-  justify-items: center;
-  gap: 0.35rem;
-  min-width: 8rem;
-  border-radius: 14px;
+.tree path.cross {
+  stroke-width: 1.5;
+  stroke-dasharray: 3 6;
+  opacity: 0.45;
 }
 
-.node-start,
-.node-future {
-  grid-column: 1 / -1;
+.tree path.cross.related {
+  stroke: #e39a0c;
+  stroke-width: 3;
+  stroke-dasharray: 6 5;
+  opacity: 1;
+}
+
+.branch-title {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  padding: 0.1rem 0.5rem;
+  font-weight: 750;
+  background: var(--surface);
+}
+
+.node {
+  position: absolute;
+  display: grid;
+  justify-items: center;
+  gap: 0.2rem;
+  grid-template-columns: 100%;
+  width: 58px;
+  margin: -24px 0 0 -29px;
 }
 
 .tile {
   position: relative;
   display: grid;
   place-items: center;
-  width: 3.6rem;
-  height: 3.6rem;
-  font-size: 1.45rem;
+  width: 48px;
+  height: 48px;
+  font-size: 1.15rem;
   color: var(--on-tile);
   background: var(--tile);
-  border: 3px solid var(--background);
-  border-radius: 14px;
-  outline: 3px solid transparent;
+  border-radius: 12px;
+  box-shadow: 0 0 0 3px var(--surface);
   transition: transform 120ms;
 }
 
@@ -771,96 +844,139 @@ dialog > .icon {
   transform: translateY(-2px);
 }
 
-.node-name {
-  position: relative;
-  padding: 0 0.4rem;
-  font-size: 0.95rem;
+.node-price {
+  padding: 0 0.2rem;
+  white-space: nowrap;
+  font-size: 0.78rem;
   font-weight: 650;
-  background: var(--background);
+  font-variant-numeric: tabular-nums;
+  background: var(--surface);
 }
 
-.node[data-owned='true'] .tile,
-.node[data-status='maxed'] .tile {
+.start-node .tile,
+.node[data-owned='true'] .tile {
   background: var(--accent);
 }
 
-.node[data-status='planned'] .tile,
 .node[data-status='locked'] .tile {
   color: var(--muted);
   background: var(--line);
 }
 
-.node[data-status='planned'] .node-name {
+.node[data-status='locked'] .node-price {
   color: var(--muted);
+}
+
+.node[data-status='maxed'] .node-price {
+  color: var(--accent);
 }
 
 /* Kaufbar: gelber Punkt an der Ecke */
 .node[data-status='available'] .tile::after {
   content: '';
   position: absolute;
-  top: -8px;
-  right: -8px;
+  top: -6px;
+  right: -6px;
   width: 16px;
   height: 16px;
   background: #f6b92b;
-  border: 3px solid var(--background);
+  border: 3px solid var(--surface);
 }
 
-.node[aria-pressed='true'] .tile {
-  outline-color: var(--accent);
-  box-shadow: 0 0 18px rgb(47 116 255 / 45%);
+.node:focus-visible {
+  outline: 0;
 }
 
-.pips {
-  position: relative;
-  display: flex;
-  gap: 5px;
-}
-
-.pips:empty {
-  display: none;
-}
-
-.pips i {
-  width: 10px;
-  height: 10px;
-  background: var(--line-strong);
-}
-
-.pips i.on {
-  background: var(--accent);
+.node[aria-pressed='true'] .tile,
+.node:focus-visible .tile {
+  box-shadow: 0 0 0 3px var(--surface), 0 0 0 6px var(--accent), 0 0 22px rgb(47 116 255 / 50%);
 }
 
 .detail {
-  display: grid;
-  gap: 0.7rem;
-  min-height: 14rem;
-  align-content: start;
-  padding: 1.25rem;
-  background: var(--surface);
-  border: 2px solid var(--line);
-  border-radius: 16px;
+  overflow: auto;
+  border-left: 2px solid var(--line);
 }
 
-.detail h3 {
-  font-size: 1.15rem;
+.detail-preview {
+  position: relative;
+  height: 12rem;
+  background: repeating-conic-gradient(var(--stage-check) 0 25%, var(--stage) 0 50%) center / 64px 64px;
+}
+
+.detail-preview .board {
+  overflow: hidden;
+}
+
+.detail-text {
+  display: grid;
+  gap: 0.8rem;
+  align-content: start;
+  padding: 1.25rem;
+}
+
+.detail h2 {
+  font-size: 1.25rem;
   font-weight: 750;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  hyphens: auto;
 }
 
 .detail p {
   line-height: 1.45;
 }
 
-.detail-level,
-.detail-state {
+.muted {
   color: var(--muted);
+}
+
+.effects {
+  display: grid;
+  gap: 0.25rem;
+  font-weight: 650;
+  color: var(--accent);
+}
+
+:root[data-theme='dark'] .effects,
+:root[data-theme='dark'] .node[data-status='maxed'] .node-price {
+  color: #8fb4ff;
+}
+
+.needs {
+  display: grid;
+  gap: 0.35rem;
+  justify-items: start;
+}
+
+.need {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  text-align: left;
+}
+
+.need:not(.met) {
+  font-weight: 650;
+}
+
+.need.met {
+  color: var(--muted);
+}
+
+.need:hover span {
+  text-decoration: underline;
 }
 
 .price {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.2rem 0.5rem;
   font-weight: 650;
+}
+
+.price .muted {
+  font-weight: 400;
 }
 
 .price .pixel-image {
@@ -868,10 +984,15 @@ dialog > .icon {
   height: 20px;
 }
 
+.reset {
+  width: 100%;
+  margin: 0.5rem 0 1rem;
+}
+
 .toast {
   position: fixed;
   left: 50%;
-  bottom: 1.5rem;
+  top: 5.25rem;
   width: max-content;
   max-width: calc(100vw - 2rem);
   padding: 0.8rem 1.2rem;
@@ -881,7 +1002,8 @@ dialog > .icon {
   border-radius: 12px;
   opacity: 0;
   pointer-events: none;
-  transform: translate(-50%, 0.75rem);
+  z-index: 10;
+  transform: translate(-50%, -0.75rem);
   transition: opacity 180ms ease-out, transform 180ms ease-out;
 }
 
@@ -890,30 +1012,29 @@ dialog > .icon {
   transform: translate(-50%, 0);
 }
 
-@media (max-width: 75rem) {
-  .keys[data-count='2'] {
-    --pixel: 5px;
-  }
-}
-
 @media (max-width: 56rem) {
-  .game {
-    grid-template: auto auto auto / minmax(0, 1fr);
+  .skills {
+    grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr);
   }
 
-  .skills {
+  .detail {
+    max-height: 45dvh;
     border-left: 0;
     border-top: 2px solid var(--line);
-    padding-bottom: 5rem;
   }
 
-  .skilltree {
-    max-width: 30rem;
-    margin-inline: auto;
+  .detail-preview {
+    display: none;
   }
 
-  .keys {
-    --pixel: 7px;
+  .game header,
+  .skills header,
+  .game footer {
+    padding-inline: 1rem;
+  }
+
+  .game footer .button {
+    width: 100%;
   }
 }
 
@@ -937,18 +1058,6 @@ dialog > .icon {
 }
 
 @media (max-width: 30rem) {
-  .stage {
-    padding-inline: 0.5rem;
-  }
-
-  .keys {
-    gap: 0;
-  }
-
-  .keys[data-count='2'] {
-    --pixel: 4px;
-  }
-
   .stepper {
     width: 10.5rem;
   }

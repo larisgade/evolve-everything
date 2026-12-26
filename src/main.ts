@@ -1,9 +1,12 @@
 import './style.css';
+import { achievements, createKeyboard, runAutomation } from './logic/keyboard';
 import type { App, Screen, ScreenId } from './ui/app';
 import { objectScreen, styleScreen } from './ui/chooseScreens';
 import { achievementScreen, settingsScreen, statisticsScreen } from './ui/infoScreens';
+import { el } from './ui/dom';
 import { keyboardScreen } from './ui/keyboardScreen';
 import { goodbyeScreen, menuScreen } from './ui/menuScreens';
+import { skillTreeScreen } from './ui/skillTreeScreen';
 import { loadKeyboard, loadSettings, saveKeyboard, saveSettings } from './ui/storage';
 import { texts } from './ui/texts';
 
@@ -17,6 +20,7 @@ const screens: Record<ScreenId, (app: App) => Screen> = {
   objects: objectScreen,
   styles: styleScreen,
   keyboard: keyboardScreen,
+  skilltree: skillTreeScreen,
   achievements: achievementScreen,
   statistics: statisticsScreen,
   settings: settingsScreen,
@@ -26,7 +30,8 @@ const screens: Record<ScreenId, (app: App) => Screen> = {
 const now = (): number => performance.timeOrigin + performance.now();
 
 let settings = loadSettings();
-let keyboard = loadKeyboard(now());
+const loaded = loadKeyboard(now());
+let { keyboard } = loaded;
 let canSave = true;
 let current: Screen | undefined;
 let currentId: ScreenId = 'menu';
@@ -56,6 +61,7 @@ const app: App = {
     current = screens[id](app);
     container.replaceChildren(current.root);
     current.focus?.focus();
+    current.onOpen?.();
   },
   changeSettings(change) {
     settings = { ...settings, ...change };
@@ -64,9 +70,21 @@ const app: App = {
     app.show(currentId);
   },
   setKeyboard(state) {
+    const before = achievements(keyboard);
     keyboard = state;
     canSave = saveKeyboard(state);
+    const reached = achievements(state).filter(({ done }, index) => done && !before[index]?.done);
+    if (reached.length > 0) {
+      const names = reached.map(({ id }) => app.texts.achievementNames[id].name).join(', ');
+      showToast(`${app.texts.achievementDone}: ${names}`);
+    }
   },
+  resetProgress() {
+    keyboard = createKeyboard(Math.floor(now()));
+    canSave = saveKeyboard(keyboard);
+    app.changeSettings({ unlimitedMoney: false });
+  },
+  celebrationAt: -Infinity,
 };
 
 function applySettings(): void {
@@ -74,5 +92,32 @@ function applySettings(): void {
   document.documentElement.dataset.theme = settings.theme;
 }
 
+const toast = el('div', { className: 'toast', role: 'status' });
+document.body.append(toast);
+let toastTimer = 0;
+
+function showToast(message: string): void {
+  toast.textContent = message;
+  toast.classList.add('visible');
+  clearTimeout(toastTimer);
+  toastTimer = window.setTimeout(() => toast.classList.remove('visible'), 4000);
+}
+
+/** Die Automatik läuft weiter, egal welcher Bildschirm offen ist. */
+function tick(): void {
+  const { state, events } = runAutomation(keyboard, now());
+  if (events.length > 0) {
+    app.setKeyboard(state);
+    current?.onAutomation?.(events);
+  } else {
+    keyboard = state;
+  }
+}
+
 applySettings();
+if (loaded.restarted) {
+  app.resetProgress();
+  showToast(app.texts.newSave);
+}
 app.show('menu');
+window.setInterval(tick, 100);

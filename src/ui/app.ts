@@ -1,4 +1,4 @@
-import type { KeyboardState } from '../logic/keyboard';
+import type { KeyboardState, PressEvent } from '../logic/keyboard';
 import type { Settings } from '../logic/save';
 import type { Texts } from './texts';
 
@@ -7,6 +7,7 @@ export type ScreenId =
   | 'objects'
   | 'styles'
   | 'keyboard'
+  | 'skilltree'
   | 'achievements'
   | 'statistics'
   | 'settings'
@@ -25,12 +26,20 @@ export interface App {
   show(screen: ScreenId): void;
   changeSettings(change: Partial<Settings>): void;
   setKeyboard(state: KeyboardState): void;
+  /** Löscht den Spielstand und beginnt von vorn. */
+  resetProgress(): void;
+  /** Beginn der Abschlussanimation, `-Infinity` ohne Animation. */
+  celebrationAt: number;
 }
 
 export interface Screen {
   root: HTMLElement;
   /** Element, das beim Öffnen den Tastaturfokus bekommt. */
   focus?: HTMLElement;
+  /** Läuft, sobald der Bildschirm sichtbar ist. */
+  onOpen?: () => void;
+  /** Die Automatik hat Tasten gedrückt. */
+  onAutomation?: (events: PressEvent[]) => void;
   /** Räumt auf, wenn der Bildschirm verlassen wird. */
   dispose?: () => void;
 }

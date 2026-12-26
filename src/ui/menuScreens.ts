@@ -1,12 +1,16 @@
 import type { App, Screen } from './app';
+import { confirmDialog } from './confirmDialog';
 import { button, el, page } from './dom';
-import { icon } from './icons';
 import { createLogo } from './logo';
 
 export function menuScreen(app: App): Screen {
   const { texts, settings } = app;
   const start = button(texts.start, 'button primary start', () => app.show('objects'), 'play');
-  const dialog = quitDialog(app);
+  const dialog = confirmDialog(app, texts.quitQuestion, texts.quitText, () => {
+    // Browser schließen nur Fenster, die ein Skript geöffnet hat. Sonst bleibt der Abschied stehen.
+    app.show('goodbye');
+    window.close();
+  });
   const language = button(
     settings.language.toUpperCase(),
     'language',
@@ -31,29 +35,6 @@ export function menuScreen(app: App): Screen {
   );
   root.append(language, dialog);
   return { root, focus: start };
-}
-
-function quitDialog(app: App): HTMLDialogElement {
-  const { texts } = app;
-  const dialog = el(
-    'dialog',
-    {},
-    icon('warning'),
-    el('h2', { id: 'quit-question' }, texts.quitQuestion),
-    el('p', {}, texts.quitText),
-    el(
-      'div',
-      { className: 'dialog-buttons' },
-      button(texts.yes, 'button primary', () => {
-        // Browser schließen nur Fenster, die ein Skript geöffnet hat. Sonst bleibt der Abschied stehen.
-        app.show('goodbye');
-        window.close();
-      }),
-      button(texts.no, 'button', () => dialog.close()),
-    ),
-  );
-  dialog.setAttribute('aria-labelledby', 'quit-question');
-  return dialog;
 }
 
 export function goodbyeScreen(app: App): Screen {
