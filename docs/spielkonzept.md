@@ -28,7 +28,9 @@ universelles System zu sein.
 - **Hauptmenü:** Start, Errungenschaften, Statistiken, Einstellungen, Verlassen (mit Rückfrage), dazu
   die Sprachwahl. Weißer Hintergrund als Standard, keine großen Objekte.
 - **Ablauf nach „Start“:** Objekt eingeben, Grafikstil wählen, spielen
-- **Objektauswahl:** nur die Frage und ein leeres Textfeld, ohne Beispiele und Vorschläge
+- **Objektauswahl:** nur die Frage und ein leeres Textfeld, ohne Beispiele und Vorschläge. Tippfehler wie
+  „Tasttaturr“ oder „Rubix Cube“ werden erkannt.
+- **Einstellungen:** auch im Spiel über das Zahnrad erreichbar, dort mit Speichern und Zurück zur Lobby
 - **Einzelspieler oder Mehrspieler:** offen
 - **Sprachen im Spiel:** Deutsch und Englisch
 - **Datenschutz:** Spielstand und Einstellungen bleiben im Browser, keine Datenerhebung
@@ -49,7 +51,8 @@ Ein Prototyp zum Testen, keine fertige Veröffentlichung.
   dunkler Modus, lokales Speichern
 - **Testschalter „Unendlich Geld“:** in den Einstellungen, macht alle Upgrades kostenlos. Muss vor einer
   echten Veröffentlichung wieder raus.
-- **Gehört ausdrücklich nicht dazu:** andere Objekte, die Grafikstile Retro und 3D
+- **Danach dazugekommen:** der Zauberwürfel als zweites Objekt
+- **Gehört ausdrücklich nicht dazu:** weitere Objekte, die Grafikstile Retro und 3D
 
 ### Tastatur
 
@@ -67,8 +70,22 @@ Ein Prototyp zum Testen, keine fertige Veröffentlichung.
 - Bis zum letzten Upgrade soll es ungefähr zwei Stunden dauern. Ein Test spielt das nach.
 - Liste, Preise und Voraussetzungen: `src/data/keyboard.ts`, Tasten: `src/data/keyboardLayout.ts`
 
+### Zauberwürfel
+
+- Vorgabe: im selben Pixelstil wie die Tastatur. Beginnt als alter, schäbiger Würfel, den man mit einer
+  Animation dreht, und wird bis zu einem riesigen Würfel mit 100 × 100 Feldern je Seite ausgebaut, der sich
+  von selbst dreht und sich lösen lässt.
+- Drehen: an einer Ebene ziehen oder sie anklicken. Jede Drehung bringt Geld, danach klemmt der Würfel kurz.
+- Die Mechanik ist echt. Wer alle Seiten einfarbig bekommt, erhält eine Prämie, danach wird neu gemischt.
+- Der Würfel hat eigenes Geld, einen eigenen Skilltree und eigene Errungenschaften.
+- Im Spiel heißt er „Zauberwürfel“, weil „Rubik's Cube“ eine geschützte Marke ist. Eintippen kann man beides.
+- Preise und Upgrades: `src/data/cube.ts`
+
 ### Vorschläge von Claude, noch nicht bestätigt
 
+- Der ganze Inhalt des Würfel-Skilltrees: 32 Upgrades in sechs Zweigen (Größe, Mechanik, Oberfläche, Lösen,
+  Automatik, Effekte), rund 70 Minuten bis zum letzten Upgrade, dazu fünf Errungenschaften
+- „100-seitig“ ist als 100 × 100 Felder auf jeder der sechs Seiten gelesen, nicht als Körper mit 100 Seiten.
 - Preise, Stufen und Geld pro Klick (`src/data/keyboard.ts`)
 - Wirkungen, die die Vorgabe offen ließ: Multitouch drückt eine Nachbartaste mit, Makro drei weitere,
   intelligente Tasten bringen nach 10 Sekunden Pause 50 % mehr, lernfähige bis zu 50 % mehr,
@@ -90,6 +107,7 @@ Ein Prototyp zum Testen, keine fertige Veröffentlichung.
 | 2026-12-26 | Start mit 1 Geld pro Klick, Kabel muss einmal eingesteckt werden | Vorgabe des Nutzers |
 | 2026-12-26 | Die ersten 15 Upgrades der Tastatur sind günstiger | Der Anfang dauerte dem Nutzer zu lang |
 | 2026-12-26 | Einstellungen lassen sich im Spiel öffnen, dort speichern und zur Lobby (Hauptmenü) zurück | Vorgabe des Nutzers |
+| 2026-12-26 | Zauberwürfel als zweites Objekt im Pixelstil, Tippfehler bei Objektnamen werden erkannt | Vorgabe des Nutzers |
 
 ## Ideenliste
 

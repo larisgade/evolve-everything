@@ -1,3 +1,4 @@
+import { cubeAchievements, cubeShop, cubeSize } from '../logic/cube';
 import { achievements, upgradeProgress } from '../logic/keyboard';
 import type { Settings } from '../logic/save';
 import type { App, Screen } from './app';
@@ -22,7 +23,7 @@ function infoPage(
 
 export function achievementScreen(app: App): Screen {
   const { texts, formatNumber } = app;
-  const items = achievements(app.keyboard).map(({ id, current, goal, done }) => {
+  const item = ({ id, current, goal, done }: ReturnType<typeof achievements | typeof cubeAchievements>[number]) => {
     const { name, goal: describe } = texts.achievementNames[id];
     const progress = el('span', { className: 'value' });
     if (done) {
@@ -37,26 +38,53 @@ export function achievementScreen(app: App): Screen {
       el('div', {}, el('strong', {}, name), el('span', {}, describe(formatNumber(goal)))),
       progress,
     );
-  });
-  return infoPage(texts.achievements, backToMenu(app), el('ul', { className: 'achievements' }, ...items));
+  };
+  const list = (items: HTMLElement[]): HTMLElement => el('ul', { className: 'achievements' }, ...items);
+  return infoPage(
+    texts.achievements,
+    backToMenu(app),
+    el('h2', {}, texts.keyboard),
+    list(achievements(app.keyboard).map(item)),
+    el('h2', {}, texts.cube),
+    list(cubeAchievements(app.cube).map(item)),
+  );
 }
 
 export function statisticsScreen(app: App): Screen {
-  const { texts, formatNumber, keyboard, settings } = app;
-  const { bought, total } = upgradeProgress(keyboard);
-  const reached = achievements(keyboard);
-  const entries: [string, string][] = [
-    [texts.money, settings.unlimitedMoney ? '∞' : app.formatMoney(keyboard.money)],
-    [texts.totalEarned, app.formatMoney(keyboard.totalEarned)],
-    [texts.presses, formatNumber(keyboard.presses)],
+  const { texts, formatNumber, keyboard, cube, settings } = app;
+  const list = (entries: [string, string][]): HTMLElement =>
+    el(
+      'dl',
+      { className: 'statistics' },
+      ...entries.map(([name, value]) => el('div', {}, el('dt', {}, name), el('dd', {}, value))),
+    );
+  const common = (
+    { money, totalEarned }: { money: number; totalEarned: number },
+    { bought, total }: ReturnType<typeof upgradeProgress>,
+    goals: readonly { done: boolean }[],
+  ): [string, string][] => [
+    [texts.money, settings.unlimitedMoney ? '∞' : app.formatMoney(money)],
+    [texts.totalEarned, app.formatMoney(totalEarned)],
     [texts.boughtUpgrades, `${bought} / ${total}`],
-    [texts.achievements, `${reached.filter(({ done }) => done).length} / ${reached.length}`],
+    [texts.achievements, `${goals.filter(({ done }) => done).length} / ${goals.length}`],
   ];
-  const list = el('dl', { className: 'statistics' });
-  for (const [name, value] of entries) {
-    list.append(el('div', {}, el('dt', {}, name), el('dd', {}, value)));
-  }
-  return infoPage(texts.statistics, backToMenu(app), list);
+  const size = cubeSize(cube);
+  return infoPage(
+    texts.statistics,
+    backToMenu(app),
+    el('h2', {}, texts.keyboard),
+    list([
+      ...common(keyboard, upgradeProgress(keyboard), achievements(keyboard)),
+      [texts.presses, formatNumber(keyboard.presses)],
+    ]),
+    el('h2', {}, texts.cube),
+    list([
+      ...common(cube, cubeShop.upgradeProgress(cube), cubeAchievements(cube)),
+      [texts.turns, formatNumber(cube.turns)],
+      [texts.solves, formatNumber(cube.solves)],
+      [texts.cubeSize, `${size} × ${size} × ${size}`],
+    ]),
+  );
 }
 
 export function settingsScreen(app: App): Screen {

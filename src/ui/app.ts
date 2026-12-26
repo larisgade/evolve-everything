@@ -1,3 +1,5 @@
+import type { CubeEvent, CubeState } from '../logic/cube';
+import type { ObjectId } from '../logic/objects';
 import type { KeyboardState, PressEvent } from '../logic/keyboard';
 import type { Settings } from '../logic/save';
 import type { Texts } from './texts';
@@ -8,6 +10,8 @@ export type ScreenId =
   | 'styles'
   | 'keyboard'
   | 'skilltree'
+  | 'cube'
+  | 'cubetree'
   | 'achievements'
   | 'statistics'
   | 'settings'
@@ -18,6 +22,9 @@ export interface App {
   readonly texts: Texts;
   readonly settings: Settings;
   readonly keyboard: KeyboardState;
+  readonly cube: CubeState;
+  /** Das gewählte Objekt. */
+  object: ObjectId;
   /** `false`, wenn der Browser das Speichern verweigert. */
   readonly canSave: boolean;
   /** Aktuelle Zeit in Millisekunden. Springt nicht, wenn jemand die Uhr verstellt. */
@@ -34,6 +41,7 @@ export interface App {
   saveNow(): void;
   changeSettings(change: Partial<Settings>): void;
   setKeyboard(state: KeyboardState): void;
+  setCube(state: CubeState): void;
   /** Löscht den Spielstand und beginnt von vorn. */
   resetProgress(): void;
   /** Beginn der Abschlussanimation, `-Infinity` ohne Animation. */
@@ -48,6 +56,8 @@ export interface Screen {
   onOpen?: () => void;
   /** Die Automatik hat Tasten gedrückt. */
   onAutomation?: (events: PressEvent[]) => void;
+  /** Die Automatik hat den Würfel gedreht. */
+  onCubeAutomation?: (events: CubeEvent[]) => void;
   /** Räumt auf, wenn der Bildschirm verlassen wird. */
   dispose?: () => void;
 }

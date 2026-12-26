@@ -3,7 +3,7 @@ import { button, el } from './dom';
 import { pixelImage } from './pixelArt';
 
 /** Kopfzeile im Spiel: zurück, Geldzähler und Einstellungen. */
-export function gameHeader(app: App, title: string, onBack: () => void) {
+export function gameHeader(app: App, title: string, onBack: () => void, getMoney: () => number) {
   const { texts, settings } = app;
   const money = el('strong', {});
   if (settings.unlimitedMoney) {
@@ -27,7 +27,7 @@ export function gameHeader(app: App, title: string, onBack: () => void) {
   return {
     root,
     update(): void {
-      const text = settings.unlimitedMoney ? '∞' : app.formatMoney(app.keyboard.money);
+      const text = settings.unlimitedMoney ? '∞' : app.formatMoney(getMoney());
       if (money.textContent !== text) {
         money.textContent = text;
       }

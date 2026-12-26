@@ -1,3 +1,5 @@
+import type { Upgrade, UpgradeData } from './upgrade';
+
 /** Balancing-Werte der Tastatur. Zum Ausprobieren hier Zahlen ändern. */
 export const keyboardConfig = {
   /** Abklingzeit einer Taste in Millisekunden. */
@@ -29,21 +31,6 @@ export const keyboardConfig = {
 
 export const branches = ['keys', 'cable', 'case', 'switches', 'speed', 'lights', 'tech'] as const;
 export type BranchId = (typeof branches)[number];
-
-interface UpgradeData {
-  /** Zweig im Skilltree. „Mehr Geld“ gehört zum Stamm. */
-  branch: BranchId | 'trunk';
-  /** Platz im Zweig: Spalte (0 bis 1) und Zeile. */
-  slot: readonly [number, number];
-  /** Preis je Stufe. */
-  costs: readonly number[];
-  /** Davon muss jeweils mindestens eine Stufe gekauft sein. */
-  requires: readonly string[];
-  /** 0.2 heißt: 20 % mehr Geld pro Klick. Mehrere Upgrades multiplizieren sich. */
-  clickBonus?: number;
-  /** 0.1 heißt: 10 % kürzere Abklingzeit. */
-  cooldownCut?: number;
-}
 
 const upgradeData = {
   moreMoney: { branch: 'trunk', slot: [0, 0], costs: [4, 35, 300], requires: [] },
@@ -101,14 +88,11 @@ const upgradeData = {
     requires: ['hyperSpeed', 'extraKeys', 'wireless', 'premiumCase', 'premiumSwitches', 'fullAuto', 'rgbSync'],
     clickBonus: 2,
   },
-} satisfies Record<string, UpgradeData>;
+} satisfies Record<string, UpgradeData<BranchId>>;
 
 export type UpgradeId = keyof typeof upgradeData;
 
-export interface UpgradeDefinition extends UpgradeData {
-  id: UpgradeId;
-  requires: readonly UpgradeId[];
-}
+export type UpgradeDefinition = Upgrade<UpgradeId, BranchId>;
 
 export const keyboardUpgrades = Object.entries(upgradeData).map(([id, data]) => ({
   id,

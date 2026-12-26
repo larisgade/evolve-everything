@@ -3,7 +3,6 @@ import { cooldownLeft, isConnected } from '../logic/keyboard';
 import type { App } from './app';
 import { el } from './dom';
 import {
-  celebrationMs,
   drawBoard,
   eventMs,
   keyPitchX,
@@ -16,6 +15,7 @@ import {
   type BoardLayout,
   type PlugPosition,
 } from './keyboardPainter';
+import { celebrationMs } from './pixelEffects';
 
 const maxScale = 9;
 /** Zum Tippen soll eine Taste mindestens so viele CSS-Pixel breit sein. Notfalls wird gescrollt. */

@@ -1,14 +1,17 @@
 import './style.css';
-import { achievements, createKeyboard, runAutomation } from './logic/keyboard';
+import { cubeAchievements, runCubeAutomation } from './logic/cube';
+import { achievements, runAutomation } from './logic/keyboard';
+import type { Progress } from './logic/save';
 import type { App, Screen, ScreenId } from './ui/app';
+import { cubeScreen } from './ui/cubeScreen';
 import { objectScreen, styleScreen } from './ui/chooseScreens';
 import { achievementScreen, settingsScreen, statisticsScreen } from './ui/infoScreens';
 import { el } from './ui/dom';
 import { keyboardScreen } from './ui/keyboardScreen';
 import { goodbyeScreen, menuScreen } from './ui/menuScreens';
-import { skillTreeScreen } from './ui/skillTreeScreen';
-import { loadKeyboard, loadSettings, saveKeyboard, saveSettings } from './ui/storage';
+import { loadProgress, loadSettings, newProgress, saveProgress, saveSettings } from './ui/storage';
 import { texts } from './ui/texts';
+import { cubeTreeScreen, keyboardTreeScreen } from './ui/treeScreens';
 
 const container = document.querySelector<HTMLElement>('#app');
 if (!container) {
@@ -20,7 +23,9 @@ const screens: Record<ScreenId, (app: App) => Screen> = {
   objects: objectScreen,
   styles: styleScreen,
   keyboard: keyboardScreen,
-  skilltree: skillTreeScreen,
+  skilltree: keyboardTreeScreen,
+  cube: cubeScreen,
+  cubetree: cubeTreeScreen,
   achievements: achievementScreen,
   statistics: statisticsScreen,
   settings: settingsScreen,
@@ -30,8 +35,8 @@ const screens: Record<ScreenId, (app: App) => Screen> = {
 const now = (): number => performance.timeOrigin + performance.now();
 
 let settings = loadSettings();
-const loaded = loadKeyboard(now());
-let { keyboard } = loaded;
+const loaded = loadProgress(now());
+let { progress } = loaded;
 let canSave = true;
 let current: Screen | undefined;
 let currentId: ScreenId = 'menu';
@@ -45,8 +50,12 @@ const app: App = {
     return settings;
   },
   get keyboard() {
-    return keyboard;
+    return progress.keyboard;
   },
+  get cube() {
+    return progress.cube;
+  },
+  object: 'keyboard',
   get canSave() {
     return canSave;
   },
@@ -77,7 +86,7 @@ const app: App = {
     app.show('settings');
   },
   saveNow() {
-    canSave = saveKeyboard(keyboard) && saveSettings(settings);
+    canSave = saveProgress(progress) && saveSettings(settings);
     showToast(canSave ? app.texts.saved : app.texts.saveFailed);
   },
   changeSettings(change) {
@@ -86,23 +95,33 @@ const app: App = {
     applySettings();
     app.show(currentId);
   },
-  setKeyboard(state) {
-    const before = achievements(keyboard);
-    keyboard = state;
-    canSave = saveKeyboard(state);
-    const reached = achievements(state).filter(({ done }, index) => done && !before[index]?.done);
-    if (reached.length > 0) {
-      const names = reached.map(({ id }) => app.texts.achievementNames[id].name).join(', ');
-      showToast(`${app.texts.achievementDone}: ${names}`);
-    }
+  setKeyboard(keyboard) {
+    setProgress({ ...progress, keyboard });
+  },
+  setCube(cube) {
+    setProgress({ ...progress, cube });
   },
   resetProgress() {
-    keyboard = createKeyboard(Math.floor(now()));
-    canSave = saveKeyboard(keyboard);
+    progress = newProgress(now());
+    canSave = saveProgress(progress);
     app.changeSettings({ unlimitedMoney: false });
   },
   celebrationAt: -Infinity,
 };
+
+const allAchievements = ({ keyboard, cube }: Progress) => [...achievements(keyboard), ...cubeAchievements(cube)];
+
+/** Übernimmt und speichert einen neuen Stand und meldet neue Errungenschaften. */
+function setProgress(next: Progress): void {
+  const before = allAchievements(progress);
+  progress = next;
+  canSave = saveProgress(progress);
+  const reached = allAchievements(progress).filter(({ done }, index) => done && !before[index]?.done);
+  if (reached.length > 0) {
+    const names = reached.map(({ id }) => app.texts.achievementNames[id].name).join(', ');
+    showToast(`${app.texts.achievementDone}: ${names}`);
+  }
+}
 
 function applySettings(): void {
   document.documentElement.lang = settings.language;
@@ -122,12 +141,20 @@ function showToast(message: string): void {
 
 /** Die Automatik läuft weiter, egal welcher Bildschirm offen ist. */
 function tick(): void {
-  const { state, events } = runAutomation(keyboard, now());
-  if (events.length > 0) {
-    app.setKeyboard(state);
-    current?.onAutomation?.(events);
+  const time = now();
+  const keyboard = runAutomation(progress.keyboard, time);
+  const cube = runCubeAutomation(progress.cube, time);
+  const next = { keyboard: keyboard.state, cube: cube.state };
+  if (keyboard.events.length + cube.events.length > 0) {
+    setProgress(next);
   } else {
-    keyboard = state;
+    progress = next;
+  }
+  if (keyboard.events.length > 0) {
+    current?.onAutomation?.(keyboard.events);
+  }
+  if (cube.events.length > 0) {
+    current?.onCubeAutomation?.(cube.events);
   }
 }
 

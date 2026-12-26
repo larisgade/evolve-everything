@@ -2,11 +2,11 @@ import {
   achievementGoals,
   keyboardConfig,
   keyboardUpgrades,
-  type UpgradeDefinition,
   type UpgradeId,
 } from '../data/keyboard';
 import { keyboardLayout, type KeyDefinition } from '../data/keyboardLayout';
 import { createRandom } from './random';
+import { createShop, roundMoney, type Wallet } from './shop';
 
 export interface KeyState {
   /** Zeitpunkte in Millisekunden seit 1970. */
@@ -21,14 +21,10 @@ export interface Combo {
   progress: number;
 }
 
-export interface KeyboardState {
-  /** Geld ist immer auf eine Nachkommastelle gerundet, siehe `roundMoney`. */
-  money: number;
+export interface KeyboardState extends Wallet<UpgradeId> {
   totalEarned: number;
   /** Klicks des Spielers, ohne Automatik und mitgedrückte Tasten. */
   presses: number;
-  /** Gekaufte Stufe je Upgrade. Fehlt ein Eintrag, ist die Stufe 0. */
-  upgrades: Partial<Record<UpgradeId, number>>;
   /** Tasten, die schon einmal gedrückt wurden. */
   keys: Record<string, KeyState>;
   combo?: Combo;
@@ -55,9 +51,17 @@ export interface PressResult {
   events: PressEvent[];
 }
 
-export type UpgradeStatus = 'locked' | 'tooExpensive' | 'available' | 'maxed';
-
-const upgradesById = new Map(keyboardUpgrades.map((upgrade) => [upgrade.id, upgrade]));
+const shop = createShop<UpgradeId>(keyboardUpgrades);
+export const {
+  findUpgrade,
+  upgradeLevel,
+  hasUpgrade,
+  nextCost,
+  upgradeStatus,
+  availableUpgrades,
+  upgradeProgress,
+  readLevels: readKeyboardLevels,
+} = shop;
 
 export function createKeyboard(seed = 1): KeyboardState {
   return {
@@ -72,11 +76,6 @@ export function createKeyboard(seed = 1): KeyboardState {
   };
 }
 
-/** Rundet auf Zehntel, damit auch +20 % auf 1 Geld etwas bringen und sich keine Rechenfehler sammeln. */
-export function roundMoney(value: number): number {
-  return Math.round(value * 10) / 10;
-}
-
 export function plugIn(state: KeyboardState): KeyboardState {
   return { ...state, pluggedIn: true };
 }
@@ -86,14 +85,6 @@ export function isConnected(state: KeyboardState): boolean {
   return state.pluggedIn || hasUpgrade(state, 'wireless');
 }
 
-export function upgradeLevel(state: KeyboardState, id: UpgradeId): number {
-  return state.upgrades[id] ?? 0;
-}
-
-export function hasUpgrade(state: KeyboardState, id: UpgradeId): boolean {
-  return upgradeLevel(state, id) > 0;
-}
-
 /** Vorhandene Tasten in der Reihenfolge, in der sie dazukamen. */
 export function ownedKeys(state: KeyboardState): KeyDefinition[] {
   return keyboardLayout.filter(({ group }) => group === 'start' || hasUpgrade(state, group));
@@ -101,24 +92,13 @@ export function ownedKeys(state: KeyboardState): KeyDefinition[] {
 
 /** Geld pro Klick ohne Zufall und ohne Boni einzelner Tasten. */
 export function rewardPerPress(state: KeyboardState): number {
-  let reward =
+  const base =
     keyboardConfig.baseReward + upgradeLevel(state, 'moreMoney') * keyboardConfig.rewardPerLevel;
-  for (const { id, clickBonus } of keyboardUpgrades) {
-    if (clickBonus && hasUpgrade(state, id)) {
-      reward *= 1 + clickBonus;
-    }
-  }
-  return roundMoney(reward);
+  return roundMoney(base * shop.clickFactor(state));
 }
 
 export function cooldownMs(state: KeyboardState): number {
-  let cooldown = keyboardConfig.cooldownMs;
-  for (const { id, cooldownCut } of keyboardUpgrades) {
-    if (cooldownCut && hasUpgrade(state, id)) {
-      cooldown *= 1 - cooldownCut;
-    }
-  }
-  return Math.round(cooldown);
+  return Math.round(keyboardConfig.cooldownMs * shop.cooldownFactor(state));
 }
 
 export function cooldownLeft(state: KeyboardState, key: string, now: number): number {
@@ -299,68 +279,13 @@ export function runAutomation(state: KeyboardState, now: number): PressResult {
   return changed ? { ...result, state: { ...result.state, autoAt } } : result;
 }
 
-export function findUpgrade(id: UpgradeId): UpgradeDefinition {
-  const upgrade = upgradesById.get(id);
-  if (!upgrade) {
-    throw new Error(`Unbekanntes Upgrade: ${id}`);
-  }
-  return upgrade;
-}
+/** Kaufregeln der Tastatur für den Skilltree. */
+export const keyboardShop = { ...shop, buyUpgrade };
 
-/** Preis der nächsten Stufe, oder `undefined`, wenn es keine gibt. */
-export function nextCost(state: KeyboardState, id: UpgradeId): number | undefined {
-  return findUpgrade(id).costs[upgradeLevel(state, id)];
-}
-
-/** Mit `unlimitedMoney` (Testschalter) ist nie etwas zu teuer. */
-export function upgradeStatus(
-  state: KeyboardState,
-  id: UpgradeId,
-  unlimitedMoney = false,
-): UpgradeStatus {
-  const cost = nextCost(state, id);
-  if (cost === undefined) {
-    return 'maxed';
-  }
-  if (findUpgrade(id).requires.some((required) => !hasUpgrade(state, required))) {
-    return 'locked';
-  }
-  return unlimitedMoney || state.money >= cost ? 'available' : 'tooExpensive';
-}
-
-/**
- * Kauft die nächste Stufe. Geht das nicht, kommt derselbe Zustand zurück.
- * Mit `unlimitedMoney` bleibt das echte Geld unangetastet.
- */
-export function buyUpgrade(
-  state: KeyboardState,
-  id: UpgradeId,
-  unlimitedMoney = false,
-): KeyboardState {
-  const cost = nextCost(state, id);
-  if (cost === undefined || upgradeStatus(state, id, unlimitedMoney) !== 'available') {
-    return state;
-  }
-  const bought = {
-    ...state,
-    money: unlimitedMoney ? state.money : roundMoney(state.money - cost),
-    upgrades: { ...state.upgrades, [id]: upgradeLevel(state, id) + 1 },
-  };
-  return id === 'combos' ? withNewCombo(bought) : bought;
-}
-
-/** Zahl der Upgrades, die gerade gekauft werden können. */
-export function availableUpgrades(state: KeyboardState, unlimitedMoney = false): number {
-  return keyboardUpgrades.filter(({ id }) => upgradeStatus(state, id, unlimitedMoney) === 'available')
-    .length;
-}
-
-/** Gekaufte und insgesamt kaufbare Upgrade-Stufen. */
-export function upgradeProgress(state: KeyboardState): { bought: number; total: number } {
-  return {
-    bought: keyboardUpgrades.reduce((sum, { id }) => sum + upgradeLevel(state, id), 0),
-    total: keyboardUpgrades.reduce((sum, { costs }) => sum + costs.length, 0),
-  };
+/** Kauft wie im Laden üblich. Zu den Kombinationen gehört gleich eine erste Aufgabe. */
+export function buyUpgrade(state: KeyboardState, id: UpgradeId, unlimitedMoney = false): KeyboardState {
+  const bought = shop.buyUpgrade(state, id, unlimitedMoney);
+  return id === 'combos' && bought !== state ? withNewCombo(bought) : bought;
 }
 
 export type AchievementId = 'firstPress' | 'saver' | 'secondKey' | 'diligent' | 'allUpgrades';

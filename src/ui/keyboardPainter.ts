@@ -10,6 +10,7 @@ import {
   type PressEvent,
 } from '../logic/keyboard';
 import { createRandom } from '../logic/random';
+import { accent, drawFireworks, drawReward, gold, hsl } from './pixelEffects';
 import { drawLargeCharacter, drawSmallText, smallTextWidth, type DrawRect } from './pixelFont';
 
 // Alle Maße in Spielpixeln. Wie groß ein Spielpixel erscheint, entscheidet keyboardBoard.ts.
@@ -90,9 +91,7 @@ const coolingCap: CapPalette = {
   legendShadow: '#9aa1b8',
 };
 
-const gold = '#f2b632';
 const goldLight = '#ffe08a';
-const accent = '#4d8bff';
 
 interface CaseStyle {
   /** Rand um die Tasten. */
@@ -171,7 +170,6 @@ export function loosePlugPosition(layout: BoardLayout): PlugPosition {
   return { x: Math.round(layout.width / 2) + 27, y: 17 };
 }
 
-export const celebrationMs = 8000;
 export const eventMs = 900;
 const burstMs = 520;
 const rippleMs = 700;
@@ -212,10 +210,6 @@ export function drawBoard(context: CanvasRenderingContext2D, frame: BoardFrame):
 }
 
 type Lights = (key: PlacedKey) => string | undefined;
-
-function hsl(hue: number, lightness = 60): string {
-  return `hsl(${Math.round(((hue % 360) + 360) % 360)} 92% ${Math.round(lightness)}%)`;
-}
 
 const centerOf = (key: PlacedKey): [number, number] => [key.left + key.pixelWidth / 2, key.top + keyHeight / 2];
 
@@ -583,17 +577,6 @@ function drawWaves(rect: DrawRect, x: number, y: number, count: number): void {
   }
 }
 
-/** 12345 wird zu 12K, damit die Zahl über eine Taste passt. */
-function shortNumber(value: number, decimalSeparator: string): string {
-  let text = String(value < 1000 ? value : Math.floor(value));
-  if (value >= 1e6) {
-    text = `${(value / 1e6).toFixed(1)}M`;
-  } else if (value >= 1e4) {
-    text = `${Math.round(value / 1000)}K`;
-  }
-  return text.replace('.', decimalSeparator);
-}
-
 const rewardColors: Record<PressEvent['kind'], string> = {
   click: '#ffd45e',
   extra: '#8fc1ff',
@@ -617,16 +600,11 @@ function drawEvents(rect: DrawRect, frame: BoardFrame): void {
     if (!key || progress >= 1 || progress < 0) {
       continue;
     }
-    const text = `+${shortNumber(event.reward, frame.decimalSeparator)}`;
-    const width = smallTextWidth(text);
-    const left = Math.round(key.left + (key.pixelWidth - width) / 2);
     const rise = reducedMotion ? 6 : (1 - (1 - progress) ** 3) * 8;
     const top = Math.round(key.top - 8 - rise) - (event.kind === 'combo' ? 11 : 0);
+    const center = key.left + key.pixelWidth / 2;
     const highlight = event.special || event.kind === 'combo';
-    const background = highlight ? gold : '#12151b';
-    rect(background, left - 2, top - 1, width + 4, 7);
-    rect(background, left - 1, top - 2, width + 2, 9);
-    drawSmallText(rect, text, left, top, highlight ? '#12151b' : rewardColors[event.kind]);
+    drawReward(rect, event.reward, frame.decimalSeparator, center, top, rewardColors[event.kind], highlight);
   }
 }
 
@@ -646,34 +624,5 @@ function drawBurst(rect: DrawRect, key: PlacedKey, seed: number, progress: numbe
     const y = centerY + Math.sin(angle) * (keyHeight / 2 + eased * distance) + progress ** 2 * 5;
     const color = effects ? hsl(random() * 360, 65) : [accent, '#a9c8ff', '#ffd45e', gold][index % 4];
     rect(color ?? accent, Math.round(x), Math.round(y), 1, 1);
-  }
-}
-
-/** Feuerwerk der Ultimativen Tastatur. */
-function drawFireworks(rect: DrawRect, layout: BoardLayout, elapsed: number): void {
-  const interval = 260;
-  const life = 1100;
-  for (let index = Math.max(0, Math.floor((elapsed - life) / interval)); index * interval <= elapsed; index += 1) {
-    const age = (elapsed - index * interval) / life;
-    if (age >= 1) {
-      continue;
-    }
-    const random = createRandom(index + 1);
-    const originX = random() * layout.width;
-    const originY = random() * layout.height * 0.8;
-    const hue = random() * 360;
-    for (let spark = 0; spark < 28; spark += 1) {
-      const angle = (spark / 28) * Math.PI * 2;
-      const speed = 14 + random() * 26;
-      const reach = (1 - (1 - age) ** 2) * speed;
-      const size = age < 0.5 ? 2 : 1;
-      rect(
-        hsl(hue + random() * 50, 85 - age * 30),
-        Math.round(originX + Math.cos(angle) * reach),
-        Math.round(originY + Math.sin(angle) * reach + age ** 2 * 12),
-        size,
-        size,
-      );
-    }
   }
 }

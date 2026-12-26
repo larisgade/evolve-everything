@@ -17,11 +17,11 @@ import {
   plugIn,
   pressKey,
   rewardPerPress,
-  roundMoney,
   runAutomation,
   upgradeStatus,
   type KeyboardState,
 } from './keyboard';
+import { roundMoney } from './shop';
 import { simulatePlay } from './simulatePlay';
 
 const now = 1_000_000;

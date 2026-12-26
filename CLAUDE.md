@@ -6,7 +6,8 @@ Diese Datei gilt für jede Claude-Sitzung in diesem Repository. Was das Spiel is
 ## Stand
 
 Die erste Testversion ist spielbar: Hauptmenü, Wahl von Objekt und Grafikstil, die Tastatur im
-Pixelstil mit Geld und einem Skilltree aus 42 Upgrades, Errungenschaften, Statistiken, Einstellungen.
+Pixelstil mit Geld und einem Skilltree aus 42 Upgrades, der Zauberwürfel mit eigenem Skilltree aus
+32 Upgrades, Errungenschaften, Statistiken, Einstellungen.
 Was im Konzept „offen“ ist, ist nicht entschieden.
 
 ## Wer entscheidet was
@@ -41,7 +42,8 @@ Was im Konzept „offen“ ist, ist nicht entschieden.
 - Spiellogik liegt in `src/logic/` und greift nicht auf Browser-Funktionen zu.
   Tests liegen als `*.test.ts` neben der Datei, die sie prüfen.
 - Balancing-Werte liegen in `src/data/`, Bildschirme und Zeichnen in `src/ui/`, alle Texte für
-  Spieler auf Deutsch und Englisch in `src/ui/texts.ts` und `src/ui/upgradeTexts.ts`.
+  Spieler auf Deutsch und Englisch in `src/ui/texts.ts`, `src/ui/upgradeTexts.ts` und `src/ui/cubeTexts.ts`.
+- Kaufregeln und Skilltree-Bildschirm (`src/logic/shop.ts`, `src/ui/skillTreeScreen.ts`) teilen sich alle Objekte.
 - Die Seite liegt unter einem Unterpfad (`/evolve-everything/`). Binde Dateien deshalb über
   `import` ein, nicht über Pfade, die mit `/` beginnen.
 - Jeder Push nach `main` geht sofort online (`.github/workflows/pages.yml`).

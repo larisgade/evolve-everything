@@ -1,5 +1,7 @@
+import type { CubeAchievementId } from '../logic/cube';
 import type { AchievementId } from '../logic/keyboard';
 import type { Settings } from '../logic/save';
+import { cubeBranchNamesDe, cubeBranchNamesEn, cubeUpgradeTextsDe, cubeUpgradeTextsEn } from './cubeTexts';
 import { branchNamesDe, branchNamesEn, upgradeTextsDe, upgradeTextsEn } from './upgradeTexts';
 
 const de = {
@@ -10,7 +12,7 @@ const de = {
   objectQuestion: 'Für welches Objekt entscheidest du dich?',
   objectMissing: 'Bitte gib ein Objekt ein.',
   objectUnknown: (name: string) =>
-    `„${name}“ gibt es noch nicht. In dieser Testversion kannst du nur die Tastatur spielen.`,
+    `„${name}“ gibt es noch nicht. In dieser Testversion kannst du die Tastatur und den Zauberwürfel spielen.`,
   language: 'Sprache',
   theme: 'Design',
   previous: 'Zurückblättern',
@@ -48,6 +50,23 @@ const de = {
   saveFailed: 'Dein Browser lässt das Speichern nicht zu.',
   money: 'Geld',
   keyboard: 'Tastatur',
+  cube: 'Zauberwürfel',
+  turnCube: 'Würfel drehen',
+  turnHint: 'Zieh an einer Ebene oder klick sie an, um sie zu drehen.',
+  lookAround: 'Ansicht drehen',
+  scramble: 'Neu mischen',
+  solveNow: 'Jetzt lösen',
+  solveWait: (seconds: string) => `Lösen in ${seconds} s`,
+  solvePrize: 'Prämie fürs Lösen',
+  perTurn: (reward: string) => `+${reward} pro Drehung`,
+  turnRewardBonus: (amount: string) => `+${amount} Geld pro Drehung`,
+  solvedTimes: (count: string) => `${count} Mal gelöst`,
+  turns: 'Drehungen',
+  solves: 'Gelöste Würfel',
+  cubeSize: 'Größe des Würfels',
+  cubeCelebration: 'Ultimativer Würfel!',
+  cubeUpgrades: cubeUpgradeTextsDe,
+  cubeBranches: cubeBranchNamesDe,
   key: (label: string) => `Taste ${label}`,
   perPress: (reward: string) => `+${reward} pro Klick`,
   cooldown: (seconds: string) => `${seconds} s Abklingzeit`,
@@ -65,7 +84,7 @@ const de = {
   cooldownCut: (percent: string) => `−${percent} % Abklingzeit`,
   reset: 'Spielstand zurücksetzen',
   resetQuestion: 'Von vorn beginnen?',
-  resetText: 'Geld, Upgrades und Errungenschaften werden gelöscht. Das lässt sich nicht rückgängig machen.',
+  resetText: 'Geld, Upgrades und Errungenschaften aller Objekte werden gelöscht. Das lässt sich nicht rückgängig machen.',
   skillTree: 'Skilltree',
   firstKey: 'Erste Taste',
   firstKeyEffect: 'Damit fängt alles an. Jeder Klick bringt Geld.',
@@ -86,7 +105,12 @@ const de = {
     secondKey: { name: 'Doppelt hält besser', goal: () => 'Schalte die zweite Taste frei' },
     diligent: { name: 'Fleißige Finger', goal: (n: string) => `Drücke ${n} Mal eine Taste` },
     allUpgrades: { name: 'Voll ausgebaut', goal: () => 'Kaufe alle Upgrades' },
-  } satisfies Record<AchievementId, { name: string; goal: (n: string) => string }>,
+    firstTurn: { name: 'Erster Dreh', goal: () => 'Drehe eine Ebene' },
+    firstSolve: { name: 'Geht doch!', goal: () => 'Löse den Würfel' },
+    solver: { name: 'Würfelprofi', goal: (n: string) => `Löse den Würfel ${n} Mal` },
+    giant: { name: 'Gigantisch', goal: (n: string) => `Baue den Würfel mit ${n} Feldern pro Kante` },
+    allCubeUpgrades: { name: 'Meisterwürfel', goal: () => 'Kaufe alle Upgrades' },
+  } satisfies Record<AchievementId | CubeAchievementId, { name: string; goal: (n: string) => string }>,
 };
 
 export type Texts = typeof de;
@@ -99,7 +123,7 @@ const en: Texts = {
   objectQuestion: 'Which object do you choose?',
   objectMissing: 'Please enter an object.',
   objectUnknown: (name) =>
-    `“${name}” isn’t available yet. In this test version you can only play the keyboard.`,
+    `“${name}” isn’t available yet. In this test version you can play the keyboard and the magic cube.`,
   language: 'Language',
   theme: 'Design',
   previous: 'Previous',
@@ -137,6 +161,23 @@ const en: Texts = {
   saveFailed: 'Your browser doesn’t allow saving.',
   money: 'Money',
   keyboard: 'Keyboard',
+  cube: 'Magic cube',
+  turnCube: 'Turn the cube',
+  turnHint: 'Drag a layer or click it to turn it.',
+  lookAround: 'Turn the view',
+  scramble: 'Scramble',
+  solveNow: 'Solve now',
+  solveWait: (seconds) => `Solve in ${seconds} s`,
+  solvePrize: 'Prize for solving',
+  perTurn: (reward) => `+${reward} per turn`,
+  turnRewardBonus: (amount) => `+${amount} money per turn`,
+  solvedTimes: (count) => `Solved ${count} times`,
+  turns: 'Turns',
+  solves: 'Cubes solved',
+  cubeSize: 'Size of the cube',
+  cubeCelebration: 'Ultimate cube!',
+  cubeUpgrades: cubeUpgradeTextsEn,
+  cubeBranches: cubeBranchNamesEn,
   key: (label) => `Key ${label}`,
   perPress: (reward) => `+${reward} per click`,
   cooldown: (seconds) => `${seconds} s cooldown`,
@@ -154,7 +195,7 @@ const en: Texts = {
   cooldownCut: (percent) => `−${percent}% cooldown`,
   reset: 'Reset progress',
   resetQuestion: 'Start over?',
-  resetText: 'Money, upgrades and achievements will be deleted. This cannot be undone.',
+  resetText: 'Money, upgrades and achievements of all objects will be deleted. This cannot be undone.',
   skillTree: 'Skill tree',
   firstKey: 'First key',
   firstKeyEffect: 'This is where it all begins. Each click earns money.',
@@ -175,6 +216,11 @@ const en: Texts = {
     secondKey: { name: 'Two of a kind', goal: () => 'Unlock the second key' },
     diligent: { name: 'Busy fingers', goal: (n) => `Press a key ${n} times` },
     allUpgrades: { name: 'Fully upgraded', goal: () => 'Buy every upgrade' },
+    firstTurn: { name: 'First turn', goal: () => 'Turn a layer' },
+    firstSolve: { name: 'There you go!', goal: () => 'Solve the cube' },
+    solver: { name: 'Cube expert', goal: (n) => `Solve the cube ${n} times` },
+    giant: { name: 'Gigantic', goal: (n) => `Build the cube with ${n} tiles per edge` },
+    allCubeUpgrades: { name: 'Master cube', goal: () => 'Buy every upgrade' },
   },
 };
 

@@ -1,10 +1,12 @@
-import { createKeyboard, type KeyboardState } from '../logic/keyboard';
+import { createCube } from '../logic/cube';
+import { createKeyboard } from '../logic/keyboard';
 import {
   defaultSettings,
   parseSave,
   parseSettings,
   serializeSave,
   serializeSettings,
+  type Progress,
   type Settings,
 } from '../logic/save';
 
@@ -31,28 +33,33 @@ function write(key: string, value: string): boolean {
   }
 }
 
-export interface LoadedKeyboard {
-  keyboard: KeyboardState;
+export interface LoadedProgress {
+  progress: Progress;
   /** Ein vorhandener Stand passt nicht mehr, das Spiel beginnt von vorn. */
   restarted: boolean;
 }
 
-export function loadKeyboard(now: number): LoadedKeyboard {
-  const text = read(saveKey);
-  if (text === null) {
-    return { keyboard: createKeyboard(Math.floor(now)), restarted: false };
-  }
-  const state = parseSave(text, now);
-  if (!state) {
-    // Einen Stand, den wir nicht lesen können, aufheben statt überschreiben.
-    write(backupKey, text);
-    return { keyboard: createKeyboard(Math.floor(now)), restarted: true };
-  }
-  return { keyboard: state, restarted: false };
+export function newProgress(now: number): Progress {
+  const seed = Math.floor(now);
+  return { keyboard: createKeyboard(seed), cube: createCube(seed) };
 }
 
-export function saveKeyboard(state: KeyboardState): boolean {
-  return write(saveKey, serializeSave(state));
+export function loadProgress(now: number): LoadedProgress {
+  const text = read(saveKey);
+  if (text === null) {
+    return { progress: newProgress(now), restarted: false };
+  }
+  const progress = parseSave(text, now);
+  if (!progress) {
+    // Einen Stand, den wir nicht lesen können, aufheben statt überschreiben.
+    write(backupKey, text);
+    return { progress: newProgress(now), restarted: true };
+  }
+  return { progress, restarted: false };
+}
+
+export function saveProgress(progress: Progress): boolean {
+  return write(saveKey, serializeSave(progress));
 }
 
 export function loadSettings(): Settings {

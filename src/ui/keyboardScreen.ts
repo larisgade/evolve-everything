@@ -13,13 +13,13 @@ import {
 import type { App, Screen } from './app';
 import { button, el } from './dom';
 import { createKeyboardBoard } from './keyboardBoard';
-import { celebrationMs } from './keyboardPainter';
+import { celebrationMs } from './pixelEffects';
 import { gameHeader } from './gameHeader';
 
 export function keyboardScreen(app: App): Screen {
   const { texts } = app;
   const { unlimitedMoney } = app.settings;
-  const header = gameHeader(app, texts.keyboard, () => app.show('menu'));
+  const header = gameHeader(app, texts.keyboard, () => app.show('menu'), () => app.keyboard.money);
   const board = createKeyboardBoard(app, { onPress: press, onPlugIn: connect });
   const facts = el('p', { className: 'facts' });
   const combo = el('p', { className: 'combo' });
